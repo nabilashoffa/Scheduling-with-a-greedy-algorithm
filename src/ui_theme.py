@@ -53,6 +53,40 @@ def inject_custom_css(dark_mode: bool = False) -> None:
         orb2 = "radial-gradient(circle at 30% 30%, rgba(99,102,241,0.35), rgba(37,99,235,0.10) 70%)"
         logo_bg = "linear-gradient(145deg, #1E294B, #111A36)"
         logo_shadow = "-6px -6px 18px rgba(59, 130, 246, 0.12), 10px 14px 28px rgba(2, 6, 23, 0.65)"
+        dark_mode_overrides = """
+        /* High-contrast light typography for Dark Mode ONLY */
+        [data-testid="stSidebar"],
+        [data-testid="stSidebar"] p,
+        [data-testid="stSidebar"] span,
+        [data-testid="stSidebar"] label,
+        [data-testid="stSidebar"] div[data-testid="stMarkdownContainer"],
+        [data-testid="stSidebar"] div[data-testid="stRadio"] label,
+        [data-testid="stSidebar"] div[data-testid="stRadio"] label p,
+        [data-testid="stSidebar"] div[data-testid="stRadio"] div[role="radiogroup"] p {
+            color: #F1F5F9 !important;
+        }
+        [data-testid="stSidebar"] [data-testid="stCaptionContainer"],
+        [data-testid="stSidebar"] [data-testid="stCaptionContainer"] p {
+            color: #CBD5E1 !important;
+        }
+        .stApp h1, .stApp h2, .stApp h3, .stApp h4,
+        .stApp label,
+        .stApp div[data-testid="stRadio"] label p,
+        .stApp div[data-testid="stCheckbox"] label p,
+        .stApp div[data-testid="stExpander"] summary,
+        .stApp div[data-testid="stExpander"] summary p,
+        .stApp div[data-testid="stMarkdownContainer"] p,
+        .stApp div[data-testid="stMarkdownContainer"] li {
+            color: #F1F5F9 !important;
+        }
+        .stApp [data-testid="stCaptionContainer"] p {
+            color: #94A3B8 !important;
+        }
+        .stApp div[data-testid="stSelectbox"] span,
+        .stApp div[data-testid="stMultiSelect"] span {
+            color: #F1F5F9 !important;
+        }
+        """
     else:
         bg_grad = "radial-gradient(circle at 15% 10%, #F7FAFF 0%, #EDF2FF 48%, #E4ECFF 100%)"
         sidebar_bg = "rgba(247, 250, 255, 0.86)"
@@ -69,6 +103,7 @@ def inject_custom_css(dark_mode: bool = False) -> None:
         orb2 = "radial-gradient(circle at 30% 30%, rgba(235,243,255,0.95), rgba(147,183,255,0.65) 75%)"
         logo_bg = "linear-gradient(145deg, #FFFFFF, #EAF1FF)"
         logo_shadow = "-8px -8px 20px rgba(255, 255, 255, 0.95), 12px 14px 30px rgba(96, 130, 214, 0.24)"
+        dark_mode_overrides = ""
 
     st.markdown(
         f"""
@@ -386,6 +421,7 @@ def inject_custom_css(dark_mode: bool = False) -> None:
             border: none !important;
             padding: 0 !important;
         }}
+        {dark_mode_overrides}
         </style>
         <div class="bg-orb bg-orb-1"></div>
         <div class="bg-orb bg-orb-2"></div>
