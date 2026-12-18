@@ -166,15 +166,57 @@ def get_conflict_edges_df(G: nx.Graph) -> pd.DataFrame:
 
 
 def compute_graph_layout(G: nx.Graph) -> Dict[str, tuple]:
-    """Deterministic, readable 2D node layout for Plotly."""
+    """Deterministic, well-centered 2D node layout for Plotly.
+
+    Handles disconnected/isolated vertices gracefully so isolated nodes never
+    push the main connected component to the corner of the canvas.
+    """
     if G.number_of_nodes() == 0:
         return {}
     if G.number_of_nodes() == 1:
         node = next(iter(G.nodes()))
         return {node: (0.0, 0.0)}
     if G.number_of_edges() == 0:
-        return nx.circular_layout(G)
-    return nx.spring_layout(G, seed=42, k=1.4 / max(1.0, (G.number_of_nodes() ** 0.35)), iterations=80)
+        return nx.circular_layout(G, scale=1.0)
+
+    connected_nodes = [n for n in G.nodes() if G.degree(n) > 0]
+    isolated_nodes = sorted([n for n in G.nodes() if G.degree(n) == 0])
+
+    pos: Dict[str, tuple] = {}
+
+    if connected_nodes:
+        sub = G.subgraph(connected_nodes)
+        raw_pos = nx.spring_layout(
+            sub,
+            seed=42,
+            k=1.15 / max(1.0, (len(connected_nodes) ** 0.4)),
+            iterations=120,
+        )
+        xs = [p[0] for p in raw_pos.values()]
+        ys = [p[1] for p in raw_pos.values()]
+        cx = (min(xs) + max(xs)) / 2.0
+        cy = (min(ys) + max(ys)) / 2.0
+        span_x = max(max(xs) - min(xs), 1e-6)
+        span_y = max(max(ys) - min(ys), 1e-6)
+        for n, (x, y) in raw_pos.items():
+            pos[n] = (((x - cx) / span_x) * 2.0, ((y - cy) / span_y) * 1.6)
+
+    if isolated_nodes:
+        n_iso = len(isolated_nodes)
+        iso_x = 1.45 if connected_nodes else 0.0
+        for idx, node in enumerate(isolated_nodes):
+            if n_iso == 1:
+                iso_y = 0.0
+            else:
+                iso_y = 0.75 - (1.5 * idx / (n_iso - 1))
+            pos[node] = (iso_x, iso_y)
+
+    # Re-center the combined layout around (0, 0)
+    all_x = [p[0] for p in pos.values()]
+    all_y = [p[1] for p in pos.values()]
+    mid_x = (min(all_x) + max(all_x)) / 2.0
+    mid_y = (min(all_y) + max(all_y)) / 2.0
+    return {n: (x - mid_x, y - mid_y) for n, (x, y) in pos.items()}
 
 
 def build_graph_figure(
@@ -329,14 +371,32 @@ def build_graph_figure(
         )
     )
 
+    xs = [p[0] for p in layout_pos.values()]
+    ys = [p[1] for p in layout_pos.values()]
+    span_x = max(max(xs) - min(xs), 1.0)
+    span_y = max(max(ys) - min(ys), 1.0)
+    pad_x = span_x * 0.16
+    pad_y_bottom = span_y * 0.16
+    pad_y_top = span_y * 0.24
+
     fig.update_layout(
         title=dict(text=f"<b>{title}</b>", font=dict(size=15, color=text_color), x=0.02),
         hovermode="closest",
         margin=dict(b=20, l=20, r=20, t=54),
-        xaxis=dict(showgrid=False, zeroline=False, showticklabels=False),
-        yaxis=dict(showgrid=False, zeroline=False, showticklabels=False),
+        xaxis=dict(
+            showgrid=False,
+            zeroline=False,
+            showticklabels=False,
+            range=[min(xs) - pad_x, max(xs) + pad_x],
+        ),
+        yaxis=dict(
+            showgrid=False,
+            zeroline=False,
+            showticklabels=False,
+            range=[min(ys) - pad_y_bottom, max(ys) + pad_y_top],
+        ),
         plot_bgcolor="rgba(0,0,0,0)",
         paper_bgcolor="rgba(0,0,0,0)",
-        height=500,
+        height=520,
     )
     return fig
