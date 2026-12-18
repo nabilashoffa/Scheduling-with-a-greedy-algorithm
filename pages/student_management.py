@@ -25,10 +25,10 @@ def render(db: DatabaseManager) -> None:
         with col_s:
             search = st.text_input("Cari NIM atau Nama Mahasiswa", placeholder="Contoh: MHS001 atau Andi")
         with col_a:
-            angkatan_opts = ["Semua"] + sorted(students_df["angkatan"].unique().tolist()) if not students_df.empty else ["Semua"]
+            angkatan_opts = ["Semua", 2023, 2024, 2025, 2026]
             sel_angkatan = st.selectbox("Filter Angkatan", angkatan_opts)
         with col_sem:
-            sem_opts = ["Semua"] + sorted(students_df["semester"].unique().tolist()) if not students_df.empty else ["Semua"]
+            sem_opts = ["Semua", 1, 2, 3, 4, 5, 6, 7]
             sel_sem = st.selectbox("Filter Semester", sem_opts)
 
         filtered = students_df.copy()
@@ -68,8 +68,8 @@ def render(db: DatabaseManager) -> None:
                 new_name = st.text_input("Nama Lengkap *", placeholder="Bima Sakti")
                 new_prodi = st.text_input("Program Studi *", value="Informatika")
             with c2:
-                new_angkatan = st.number_input("Angkatan *", min_value=2015, max_value=2035, value=2024, step=1)
-                new_semester = st.number_input("Semester Aktif *", min_value=1, max_value=14, value=2, step=1)
+                new_angkatan = st.number_input("Angkatan *", min_value=2023, max_value=2026, value=2025, step=1)
+                new_semester = st.number_input("Semester Aktif *", min_value=1, max_value=7, value=2, step=1)
 
             submitted = st.form_submit_button("Simpan Mahasiswa Baru", type="primary")
             if submitted:
@@ -98,8 +98,10 @@ def render(db: DatabaseManager) -> None:
                         edit_name = st.text_input("Nama Lengkap *", value=curr["student_name"])
                         edit_prodi = st.text_input("Program Studi *", value=curr["program_studi"])
                     with c2:
-                        edit_angkatan = st.number_input("Angkatan *", min_value=2015, max_value=2035, value=int(curr["angkatan"]), step=1)
-                        edit_semester = st.number_input("Semester Aktif *", min_value=1, max_value=14, value=int(curr["semester"]), step=1)
+                        default_angk = min(2026, max(2023, int(curr["angkatan"])))
+                        default_sem = min(7, max(1, int(curr["semester"])))
+                        edit_angkatan = st.number_input("Angkatan *", min_value=2023, max_value=2026, value=default_angk, step=1)
+                        edit_semester = st.number_input("Semester Aktif *", min_value=1, max_value=7, value=default_sem, step=1)
 
                     if st.form_submit_button("Perbarui Data Mahasiswa", type="primary"):
                         if not edit_name.strip() or not edit_prodi.strip():

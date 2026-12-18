@@ -172,7 +172,7 @@ def render(db: DatabaseManager) -> None:
             if view_mode == "Jadwal Keseluruhan":
                 c1, c2 = st.columns(2)
                 with c1:
-                    sem_opts = ["Semua"] + sorted(base_df["semester_offered"].dropna().unique().tolist())
+                    sem_opts = ["Semua", 1, 2, 3, 4, 5, 6, 7]
                     sel_sem = st.selectbox("Filter Semester Penawaran", sem_opts)
                 with c2:
                     course_q = st.text_input("Cari Kode / Nama Mata Kuliah", placeholder="Ketik kata kunci...")
@@ -271,8 +271,7 @@ def render(db: DatabaseManager) -> None:
                     )
 
             elif view_mode == "Jadwal per Angkatan":
-                students_df = db.get_students()
-                angkatan_list = sorted(students_df["angkatan"].unique().tolist())
+                angkatan_list = [2023, 2024, 2025, 2026]
                 sel_angk = st.selectbox("Pilih Angkatan", angkatan_list)
                 act_use = "course" if act_opt == "Semua" else act_opt
                 coh_df = get_cohort_schedule(db, int(sel_angk), activity_type=act_use)

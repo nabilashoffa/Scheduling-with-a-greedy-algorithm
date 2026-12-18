@@ -25,7 +25,7 @@ def render(db: DatabaseManager) -> None:
         with c1:
             search = st.text_input("Cari Kode atau Nama Mata Kuliah", placeholder="Contoh: MK001 atau Algoritma")
         with c2:
-            sem_opts = ["Semua"] + sorted(courses_df["semester_offered"].unique().tolist()) if not courses_df.empty else ["Semua"]
+            sem_opts = ["Semua", 1, 2, 3, 4, 5, 6, 7]
             sel_sem = st.selectbox("Filter Semester Penawaran", sem_opts)
         with c3:
             prodi_opts = ["Semua"] + sorted(courses_df["program_studi"].unique().tolist()) if not courses_df.empty else ["Semua"]
@@ -68,7 +68,7 @@ def render(db: DatabaseManager) -> None:
                 cname = st.text_input("Nama Mata Kuliah *", placeholder="Jaringan Komputer")
                 prodi = st.text_input("Program Studi *", value="Informatika")
             with c2:
-                sem = st.number_input("Semester Penawaran *", min_value=1, max_value=14, value=4, step=1)
+                sem = st.number_input("Semester Penawaran *", min_value=1, max_value=7, value=4, step=1)
                 sks = st.number_input("Jumlah SKS *", min_value=1, max_value=6, value=3, step=1)
                 prereq = st.text_input("Prasyarat (Opsional, pisahkan koma)", placeholder="MK001, MK003")
 
@@ -98,7 +98,8 @@ def render(db: DatabaseManager) -> None:
                         e_name = st.text_input("Nama Mata Kuliah *", value=curr["course_name"])
                         e_prodi = st.text_input("Program Studi *", value=curr["program_studi"])
                     with c2:
-                        e_sem = st.number_input("Semester Penawaran *", min_value=1, max_value=14, value=int(curr["semester_offered"]), step=1)
+                        default_csem = min(7, max(1, int(curr["semester_offered"])))
+                        e_sem = st.number_input("Semester Penawaran *", min_value=1, max_value=7, value=default_csem, step=1)
                         e_sks = st.number_input("Jumlah SKS *", min_value=1, max_value=6, value=int(curr["sks"]), step=1)
                         e_prereq = st.text_input("Prasyarat (Opsional)", value=curr.get("prerequisites", ""))
 
