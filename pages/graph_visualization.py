@@ -22,7 +22,7 @@ def render(db: DatabaseManager) -> None:
         "Konstruksi dan visualisasi graf konflik terpisah untuk jadwal Kuliah (course) dan Ujian (exam) menggunakan NetworkX & Plotly.",
     )
 
-    c_act, c_opt = st.columns([2, 2])
+    c_act, c_lay, c_opt = st.columns([1.6, 1.4, 1.5])
     with c_act:
         activity_type = st.radio(
             "Pilih Konteks Penjadwalan",
@@ -30,8 +30,19 @@ def render(db: DatabaseManager) -> None:
             horizontal=True,
             format_func=lambda x: "Jadwal Kuliah (course)" if x == "course" else "Jadwal Ujian (exam)",
         )
+    with c_lay:
+        layout_mode = st.selectbox(
+            "Tata Letak Graf",
+            ["circular", "slot_columns", "kamada_kawai"],
+            format_func=lambda x: {
+                "circular": "Melingkar Rapi (Otomatis)",
+                "slot_columns": "Tersusun per Slot Waktu",
+                "kamada_kawai": "Klaster Terstruktur",
+            }[x],
+        )
     with c_opt:
-        include_empty = st.checkbox("Tampilkan juga mata kuliah tanpa mahasiswa terdaftar (simpul derajat 0)", value=False)
+        st.write("")
+        include_empty = st.checkbox("Tampilkan MK tanpa mahasiswa (derajat 0)", value=False)
 
     enrollments_df = db.get_enrollments(activity_type=activity_type)
     courses_df = db.get_courses()
@@ -70,9 +81,10 @@ def render(db: DatabaseManager) -> None:
         G=G,
         coloring=coloring,
         slot_labels=slot_labels,
+        layout_mode=layout_mode,
         title=f"Visualisasi Graf Konflik — {label_act} ({summary['num_vertices']} Simpul, {summary['num_edges']} Sisi)",
     )
-    st.plotly_chart(fig, width='stretch')
+    st.plotly_chart(fig, width='stretch', config={"displayModeBar": False})
 
     st.caption(
         "Catatan: Graf Kuliah dan Graf Ujian dibangun secara terpisah sehingga aktivitas kuliah dan ujian tidak saling menciptakan konflik."

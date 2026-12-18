@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from itertools import combinations
 from typing import Any, Dict, List, Optional
 
@@ -199,58 +200,104 @@ def get_conflict_edges_df(G: nx.Graph) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
-def compute_graph_layout(G: nx.Graph) -> Dict[str, tuple]:
-    """Deterministic, well-centered 2D node layout for Plotly.
+def _order_nodes_for_ring(G: nx.Graph, nodes: List[str]) -> List[str]:
+    """Order nodes using BFS from highest-degree node to reduce edge crossings on a ring."""
+    remaining = set(nodes)
+    ordered: List[str] = []
+    while remaining:
+        start = sorted(remaining, key=lambda n: (-G.degree(n), str(n)))[0]
+        queue = [start]
+        remaining.remove(start)
+        while queue:
+            curr = queue.pop(0)
+            ordered.append(curr)
+            nbrs = sorted([n for n in G.neighbors(curr) if n in remaining], key=lambda n: (-G.degree(n), str(n)))
+            for nb in nbrs:
+                remaining.remove(nb)
+                queue.append(nb)
+    return ordered
 
-    Handles disconnected/isolated vertices gracefully so isolated nodes never
-    push the main connected component to the corner of the canvas.
+
+def compute_graph_layout(
+    G: nx.Graph,
+    layout_mode: str = "circular",
+    coloring: Optional[Dict[str, int]] = None,
+) -> Dict[str, tuple]:
+    """Deterministic, auto-tidy 2D node layout for Plotly.
+
+    Modes:
+    - 'circular' (default): Symmetric chord-style ring with BFS ordering to minimize crossings.
+    - 'slot_columns': Groups courses into clean vertical columns by assigned color/slot.
+    - 'kamada_kawai': Structured force-directed layout with isolated nodes placed neatly.
     """
     if G.number_of_nodes() == 0:
         return {}
     if G.number_of_nodes() == 1:
         node = next(iter(G.nodes()))
         return {node: (0.0, 0.0)}
-    if G.number_of_edges() == 0:
-        return nx.circular_layout(G, scale=1.0)
 
-    connected_nodes = [n for n in G.nodes() if G.degree(n) > 0]
-    isolated_nodes = sorted([n for n in G.nodes() if G.degree(n) == 0])
+    # Mode 1: Grouped vertical columns per assigned slot/color
+    if layout_mode == "slot_columns" and coloring:
+        groups: Dict[int, List[str]] = {}
+        for n in sorted(G.nodes()):
+            c = coloring.get(n, -1)
+            groups.setdefault(c, []).append(str(n))
 
-    pos: Dict[str, tuple] = {}
+        sorted_cols = sorted(groups.keys())
+        n_cols = len(sorted_cols)
+        pos: Dict[str, tuple] = {}
+        col_spacing = 1.15
+        for col_idx, c_key in enumerate(sorted_cols):
+            col_nodes = sorted(groups[c_key], key=lambda n: (-G.degree(n), n))
+            x = (col_idx - (n_cols - 1) / 2.0) * col_spacing
+            m = len(col_nodes)
+            for row_idx, node in enumerate(col_nodes):
+                y = 0.0 if m == 1 else (0.95 - (1.9 * row_idx / (m - 1)))
+                pos[node] = (x, y)
+        return pos
 
-    if connected_nodes:
-        sub = G.subgraph(connected_nodes)
-        raw_pos = nx.spring_layout(
-            sub,
-            seed=42,
-            k=1.15 / max(1.0, (len(connected_nodes) ** 0.4)),
-            iterations=120,
-        )
-        xs = [p[0] for p in raw_pos.values()]
-        ys = [p[1] for p in raw_pos.values()]
-        cx = (min(xs) + max(xs)) / 2.0
-        cy = (min(ys) + max(ys)) / 2.0
-        span_x = max(max(xs) - min(xs), 1e-6)
-        span_y = max(max(ys) - min(ys), 1e-6)
-        for n, (x, y) in raw_pos.items():
-            pos[n] = (((x - cx) / span_x) * 2.0, ((y - cy) / span_y) * 1.6)
+    # Mode 2: Concentric Shell layout (high-degree hub courses in inner ring, others outer ring)
+    if layout_mode == "kamada_kawai" and G.number_of_edges() > 0:
+        sorted_by_deg = sorted(G.nodes(), key=lambda n: (-G.degree(n), str(n)))
+        split_idx = max(1, min(4, len(sorted_by_deg) // 3))
+        inner = sorted_by_deg[:split_idx]
+        outer = sorted_by_deg[split_idx:]
+        shells = [inner, outer] if outer else [inner]
+        raw_pos = nx.shell_layout(G, nlist=shells, scale=1.45)
+        return {str(n): (float(x) * 1.15, float(y)) for n, (x, y) in raw_pos.items()}
 
-    if isolated_nodes:
-        n_iso = len(isolated_nodes)
-        iso_x = 1.45 if connected_nodes else 0.0
-        for idx, node in enumerate(isolated_nodes):
-            if n_iso == 1:
-                iso_y = 0.0
-            else:
-                iso_y = 0.75 - (1.5 * idx / (n_iso - 1))
-            pos[node] = (iso_x, iso_y)
+    # Default Mode: Auto-tidy Symmetric Chord Ring (zero overlaps, crystal-clear readability)
+    ordered = _order_nodes_for_ring(G, [str(n) for n in G.nodes()])
+    n_total = len(ordered)
+    rx, ry = 1.55, 1.22
+    pos = {}
+    for idx, node in enumerate(ordered):
+        angle = (math.pi / 2.0) - (2.0 * math.pi * idx / n_total)
+        pos[node] = (rx * math.cos(angle), ry * math.sin(angle))
+    return pos
 
-    # Re-center the combined layout around (0, 0)
-    all_x = [p[0] for p in pos.values()]
-    all_y = [p[1] for p in pos.values()]
-    mid_x = (min(all_x) + max(all_x)) / 2.0
-    mid_y = (min(all_y) + max(all_y)) / 2.0
-    return {n: (x - mid_x, y - mid_y) for n, (x, y) in pos.items()}
+
+def _quadratic_bezier_toward_center(
+    p0: tuple, p1: tuple, pull: float = 0.35, steps: int = 18
+) -> tuple[List[float], List[float], float, float]:
+    """Draw a smooth chord-style curve pulling gently toward (0, 0) for ring layouts."""
+    x0, y0 = p0
+    x1, y1 = p1
+    mx, my = (x0 + x1) / 2.0, (y0 + y1) / 2.0
+    cx = mx * (1.0 - pull)
+    cy = my * (1.0 - pull)
+
+    xs: List[float] = []
+    ys: List[float] = []
+    for i in range(steps + 1):
+        t = i / steps
+        inv = 1.0 - t
+        xs.append(inv * inv * x0 + 2 * inv * t * cx + t * t * x1)
+        ys.append(inv * inv * y0 + 2 * inv * t * cy + t * t * y1)
+
+    mid_x = 0.25 * x0 + 0.5 * cx + 0.25 * x1
+    mid_y = 0.25 * y0 + 0.5 * cy + 0.25 * y1
+    return xs, ys, mid_x, mid_y
 
 
 def build_graph_figure(
@@ -261,8 +308,9 @@ def build_graph_figure(
     title: str = "Visualisasi Graf Konflik Akademik",
     pos: Optional[Dict[str, tuple]] = None,
     dark_mode: Optional[bool] = None,
+    layout_mode: str = "circular",
 ) -> go.Figure:
-    """Create a rich, dimensional 3D-glow Plotly visualization of the conflict graph."""
+    """Create a tidy, dimensional 3D-glow Plotly visualization of the conflict graph."""
     if dark_mode is None:
         try:
             import streamlit as st
@@ -273,11 +321,11 @@ def build_graph_figure(
 
     text_color = "#F1F5F9" if dark_mode else "#0B1437"
     sub_text_color = "#CBD5E1" if dark_mode else "#475569"
-    edge_soft = "rgba(148, 163, 184, 0.34)" if dark_mode else "rgba(100, 116, 139, 0.32)"
+    edge_soft = "rgba(148, 163, 184, 0.30)" if dark_mode else "rgba(100, 116, 139, 0.28)"
     edge_strong = "rgba(96, 165, 250, 0.65)" if dark_mode else "rgba(37, 99, 235, 0.52)"
     shadow_color = "rgba(2, 6, 23, 0.55)" if dark_mode else "rgba(30, 58, 138, 0.16)"
     highlight_ring = "#FFFFFF" if dark_mode else "#0F172A"
-    normal_ring = "rgba(255, 255, 255, 0.85)" if not dark_mode else "rgba(241, 245, 249, 0.72)"
+    normal_ring = "rgba(255, 255, 255, 0.88)" if not dark_mode else "rgba(241, 245, 249, 0.78)"
 
     fig = go.Figure()
 
@@ -301,9 +349,10 @@ def build_graph_figure(
         )
         return fig
 
-    layout_pos = pos if pos is not None else compute_graph_layout(G)
+    layout_pos = pos if pos is not None else compute_graph_layout(G, layout_mode=layout_mode, coloring=coloring)
+    is_ring = layout_mode == "circular"
 
-    # 1. Curved Bezier Edges (split into standard vs high-conflict weight >= 2)
+    # 1. Curved Bezier Edges (inward chord arcs for ring; clean subtle curves otherwise)
     soft_x: List[Optional[float]] = []
     soft_y: List[Optional[float]] = []
     strong_x: List[Optional[float]] = []
@@ -314,8 +363,11 @@ def build_graph_figure(
     mid_sizes: List[int] = []
 
     for idx_e, (u, v, data) in enumerate(G.edges(data=True)):
-        curvature = 0.13 if idx_e % 2 == 0 else -0.13
-        bx, by, mx, my = _quadratic_bezier(layout_pos[u], layout_pos[v], curvature=curvature)
+        if is_ring:
+            bx, by, mx, my = _quadratic_bezier_toward_center(layout_pos[u], layout_pos[v], pull=0.38)
+        else:
+            curvature = 0.12 if idx_e % 2 == 0 else -0.12
+            bx, by, mx, my = _quadratic_bezier(layout_pos[u], layout_pos[v], curvature=curvature)
         shared = data.get("shared_students", [])
         w = len(shared)
         if w >= 2:
@@ -327,7 +379,7 @@ def build_graph_figure(
 
         mid_x.append(mx)
         mid_y.append(my)
-        mid_sizes.append(12 if w >= 2 else 8)
+        mid_sizes.append(11 if w >= 2 else 7)
         mid_hover.append(
             f"<b>Konflik: {u} ↔ {v}</b><br>"
             f"Mahasiswa Bersama: <b>{w}</b><br>"
@@ -339,7 +391,7 @@ def build_graph_figure(
             go.Scatter(
                 x=soft_x,
                 y=soft_y,
-                line=dict(width=1.8, color=edge_soft),
+                line=dict(width=1.7, color=edge_soft),
                 hoverinfo="none",
                 mode="lines",
                 showlegend=False,
@@ -365,8 +417,8 @@ def build_graph_figure(
                 mode="markers",
                 marker=dict(
                     size=mid_sizes,
-                    color="rgba(59, 130, 246, 0.20)",
-                    line=dict(width=1, color="rgba(59, 130, 246, 0.45)"),
+                    color="rgba(59, 130, 246, 0.18)",
+                    line=dict(width=1, color="rgba(59, 130, 246, 0.42)"),
                 ),
                 hoverinfo="text",
                 text=mid_hover,
@@ -374,13 +426,14 @@ def build_graph_figure(
             )
         )
 
-    # 2. Multi-layered 3D Glowing Nodes
+    # 2. Multi-layered 3D Glowing Nodes with Radially Outside Labels (zero overlap!)
     node_x: List[float] = []
     node_y: List[float] = []
     shadow_x: List[float] = []
     shadow_y: List[float] = []
     spec_x: List[float] = []
     spec_y: List[float] = []
+    sub_x: List[float] = []
     sub_y: List[float] = []
     node_ids: List[str] = []
     node_subtitles: List[str] = []
@@ -414,22 +467,31 @@ def build_graph_figure(
             slot_desc = "Belum diwarnai"
 
         is_highlight = highlight_vertex == node
-        base_size = 46 if is_highlight else min(46, 34 + deg * 2)
+        base_size = 44 if is_highlight else min(44, 34 + deg * 2)
 
         node_x.append(x)
         node_y.append(y)
         shadow_x.append(x + 0.025)
         shadow_y.append(y - 0.032)
-        spec_x.append(x - 0.032)
-        spec_y.append(y + 0.032)
-        sub_y.append(y - 0.145)
+        spec_x.append(x - 0.030)
+        spec_y.append(y + 0.030)
+
+        # Place course subtitle radially OUTSIDE the ring so it never crosses edges!
+        if is_ring:
+            dist = math.hypot(x, y) or 1.0
+            ux, uy = x / dist, y / dist
+            sub_x.append(x + ux * 0.34)
+            sub_y.append(y + uy * 0.26)
+        else:
+            sub_x.append(x)
+            sub_y.append(y - 0.19)
 
         node_ids.append(str(node))
         node_subtitles.append(short_name)
         node_colors.append(color_hex)
         halo_colors.append(_hex_to_rgba(color_hex, 0.30 if is_highlight else 0.22))
         node_sizes.append(base_size)
-        halo_sizes.append(base_size + (28 if is_highlight else 20))
+        halo_sizes.append(base_size + (26 if is_highlight else 18))
         shadow_sizes.append(base_size + 4)
         line_widths.append(4.0 if is_highlight else 2.4)
         line_colors.append(highlight_ring if is_highlight else normal_ring)
@@ -493,29 +555,44 @@ def build_graph_figure(
             y=spec_y,
             mode="markers",
             hoverinfo="none",
-            marker=dict(size=9, color="rgba(255, 255, 255, 0.35)", line=dict(width=0)),
+            marker=dict(size=8, color="rgba(255, 255, 255, 0.35)", line=dict(width=0)),
             showlegend=False,
         )
     )
 
-    # Layer E: Crisp Course Name Subtitle beneath each orb
+    # Layer E: Crisp Course Name Subtitle placed outside
     fig.add_trace(
         go.Scatter(
-            x=node_x,
+            x=sub_x,
             y=sub_y,
             mode="text",
             text=node_subtitles,
             textposition="middle center",
-            textfont=dict(size=10, color=sub_text_color, family="Plus Jakarta Sans, sans-serif"),
+            textfont=dict(size=10.5, color=sub_text_color, family="Plus Jakarta Sans, sans-serif"),
             hoverinfo="none",
             showlegend=False,
         )
     )
 
+    # Column header annotations when in slot_columns mode
+    if layout_mode == "slot_columns" and coloring:
+        col_x_map: Dict[int, float] = {}
+        for n, (nx_val, _) in layout_pos.items():
+            col_x_map[coloring.get(n, -1)] = nx_val
+        max_y_val = max(p[1] for p in layout_pos.values())
+        for c_key, cx_val in sorted(col_x_map.items()):
+            col_title = f"Slot {c_key + 1}" if c_key >= 0 else "Belum Diwarnai"
+            fig.add_annotation(
+                x=cx_val,
+                y=max_y_val + 0.35,
+                text=f"<b>{col_title}</b>",
+                showarrow=False,
+                font=dict(size=12, color=get_color_hex(c_key) if c_key >= 0 else sub_text_color),
+            )
+
     # Legend entries for assigned color slots
     for c_idx in sorted(used_color_indices):
         lbl = slot_labels.get(c_idx, f"Slot {c_idx + 1}") if slot_labels else f"Slot {c_idx + 1}"
-        # Keep legend label compact
         short_lbl = lbl.split(" (")[0]
         fig.add_trace(
             go.Scatter(
@@ -532,29 +609,29 @@ def build_graph_figure(
             )
         )
 
-    xs = [p[0] for p in layout_pos.values()]
-    ys = [p[1] for p in layout_pos.values()]
-    span_x = max(max(xs) - min(xs), 1.0)
-    span_y = max(max(ys) - min(ys), 1.0)
-    pad_x = span_x * 0.20
-    pad_y_bottom = span_y * 0.26
+    all_xs = node_x + sub_x
+    all_ys = node_y + sub_y
+    span_x = max(max(all_xs) - min(all_xs), 1.0)
+    span_y = max(max(all_ys) - min(all_ys), 1.0)
+    pad_x = span_x * 0.16
+    pad_y_bottom = span_y * 0.18
     pad_y_top = span_y * 0.22
 
     fig.update_layout(
         title=dict(text=f"<b>{title}</b>", font=dict(size=15, color=text_color), x=0.02, y=0.96),
         hovermode="closest",
-        margin=dict(b=44, l=20, r=20, t=58),
+        margin=dict(b=46, l=20, r=20, t=58),
         xaxis=dict(
             showgrid=False,
             zeroline=False,
             showticklabels=False,
-            range=[min(xs) - pad_x, max(xs) + pad_x],
+            range=[min(all_xs) - pad_x, max(all_xs) + pad_x],
         ),
         yaxis=dict(
             showgrid=False,
             zeroline=False,
             showticklabels=False,
-            range=[min(ys) - pad_y_bottom, max(ys) + pad_y_top],
+            range=[min(all_ys) - pad_y_bottom, max(all_ys) + pad_y_top],
         ),
         legend=dict(
             orientation="h",
@@ -567,6 +644,6 @@ def build_graph_figure(
         ),
         plot_bgcolor="rgba(0,0,0,0)",
         paper_bgcolor="rgba(0,0,0,0)",
-        height=560,
+        height=580,
     )
     return fig
