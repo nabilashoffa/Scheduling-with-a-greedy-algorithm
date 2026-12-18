@@ -184,8 +184,22 @@ def build_graph_figure(
     highlight_vertex: Optional[str] = None,
     title: str = "Visualisasi Graf Konflik Akademik",
     pos: Optional[Dict[str, tuple]] = None,
+    dark_mode: Optional[bool] = None,
 ) -> go.Figure:
     """Create an interactive Plotly visualization of the conflict graph."""
+    if dark_mode is None:
+        try:
+            import streamlit as st
+
+            dark_mode = bool(st.session_state.get("dark_mode", False))
+        except Exception:
+            dark_mode = False
+
+    text_color = "#F1F5F9" if dark_mode else "#0B1437"
+    edge_color = "rgba(148, 163, 184, 0.42)" if dark_mode else "#CBD5E1"
+    highlight_ring = "#F8FAFC" if dark_mode else "#0F172A"
+    normal_ring = "#0F172A" if dark_mode else "#FFFFFF"
+
     fig = go.Figure()
 
     if G.number_of_nodes() == 0:
@@ -196,14 +210,14 @@ def build_graph_figure(
             x=0.5,
             y=0.5,
             showarrow=False,
-            font=dict(size=14, color="#64748B"),
+            font=dict(size=14, color="#94A3B8"),
         )
         fig.update_layout(
-            title=title,
+            title=dict(text=title, font=dict(size=15, color=text_color)),
             xaxis=dict(visible=False),
             yaxis=dict(visible=False),
-            plot_bgcolor="#FFFFFF",
-            paper_bgcolor="#FFFFFF",
+            plot_bgcolor="rgba(0,0,0,0)",
+            paper_bgcolor="rgba(0,0,0,0)",
             height=460,
         )
         return fig
@@ -235,7 +249,7 @@ def build_graph_figure(
         go.Scatter(
             x=edge_x,
             y=edge_y,
-            line=dict(width=1.6, color="#CBD5E1"),
+            line=dict(width=1.8, color=edge_color),
             hoverinfo="none",
             mode="lines",
             showlegend=False,
@@ -248,7 +262,7 @@ def build_graph_figure(
                 x=mid_x,
                 y=mid_y,
                 mode="markers",
-                marker=dict(size=8, color="rgba(100,116,139,0.22)"),
+                marker=dict(size=8, color="rgba(148,163,184,0.28)"),
                 hoverinfo="text",
                 text=mid_hover,
                 showlegend=False,
@@ -285,9 +299,9 @@ def build_graph_figure(
         node_y.append(y)
         node_labels.append(node)
         node_colors.append(color_hex)
-        node_sizes.append(34 if is_highlight else min(34, 22 + deg * 2))
-        line_widths.append(4.0 if is_highlight else 2.0)
-        line_colors.append("#0F172A" if is_highlight else "#FFFFFF")
+        node_sizes.append(36 if is_highlight else min(34, 22 + deg * 2))
+        line_widths.append(4.0 if is_highlight else 2.2)
+        line_colors.append(highlight_ring if is_highlight else normal_ring)
         node_hover.append(
             f"<b>{node} — {cname}</b><br>"
             f"Derajat Konflik: {deg}<br>"
@@ -303,7 +317,7 @@ def build_graph_figure(
             mode="markers+text",
             text=node_labels,
             textposition="top center",
-            textfont=dict(size=11, color="#0F172A", family="sans-serif"),
+            textfont=dict(size=11.5, color=text_color, family="Plus Jakarta Sans, sans-serif"),
             hoverinfo="text",
             hovertext=node_hover,
             marker=dict(
@@ -316,13 +330,13 @@ def build_graph_figure(
     )
 
     fig.update_layout(
-        title=dict(text=title, font=dict(size=15, color="#0F172A")),
+        title=dict(text=f"<b>{title}</b>", font=dict(size=15, color=text_color), x=0.02),
         hovermode="closest",
-        margin=dict(b=20, l=20, r=20, t=50),
+        margin=dict(b=20, l=20, r=20, t=54),
         xaxis=dict(showgrid=False, zeroline=False, showticklabels=False),
         yaxis=dict(showgrid=False, zeroline=False, showticklabels=False),
-        plot_bgcolor="#FFFFFF",
-        paper_bgcolor="#FFFFFF",
+        plot_bgcolor="rgba(0,0,0,0)",
+        paper_bgcolor="rgba(0,0,0,0)",
         height=500,
     )
     return fig

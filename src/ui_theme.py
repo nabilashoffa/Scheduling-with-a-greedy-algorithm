@@ -406,13 +406,16 @@ def inject_custom_css(dark_mode: bool = False) -> None:
             font-weight: 700 !important;
         }}
 
-        /* Dataframe container */
-        div[data-testid="stDataFrame"] {{
+        /* Dataframe & Plotly Chart glassmorphic rounded containers */
+        div[data-testid="stDataFrame"],
+        div[data-testid="stPlotlyChart"] {{
             background: {card_bg};
             border: 1.5px solid {card_border};
-            border-radius: 18px;
-            padding: 0.35rem;
+            border-radius: 20px;
+            padding: 0.65rem 0.75rem;
             box-shadow: {card_shadow};
+            backdrop-filter: blur(14px);
+            overflow: hidden;
         }}
 
         /* Clean form container on login */

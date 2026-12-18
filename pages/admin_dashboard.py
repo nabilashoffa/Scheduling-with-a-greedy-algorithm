@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import plotly.express as px
+import plotly.graph_objects as go
 import streamlit as st
 
 from database.database import DatabaseManager
@@ -17,6 +18,10 @@ def render(db: DatabaseManager) -> None:
     )
 
     m = compute_dashboard_metrics(db)
+    dark_mode = bool(st.session_state.get("dark_mode", False))
+    text_color = "#F1F5F9" if dark_mode else "#0B1437"
+    muted_color = "#94A3B8" if dark_mode else "#64748B"
+    grid_color = "rgba(148, 163, 184, 0.16)" if dark_mode else "rgba(148, 163, 184, 0.25)"
 
     # Row 1: Primary academic metrics
     c1, c2, c3, c4 = st.columns(4)
@@ -64,12 +69,11 @@ def render(db: DatabaseManager) -> None:
         unsafe_allow_html=True,
     )
 
-    # Charts
-    col_left, col_right = st.columns(2)
+    # Charts (aligned glassmorphic cards with transparent canvas & rounded visuals)
+    col_left, col_right = st.columns(2, gap="medium")
 
     with col_left:
         students_df = db.get_students()
-        st.subheader("Distribusi Mahasiswa per Angkatan & Prodi")
         if not students_df.empty:
             grouped = (
                 students_df.groupby(["angkatan", "program_studi"])
@@ -83,51 +87,134 @@ def render(db: DatabaseManager) -> None:
                 y="jumlah",
                 color="program_studi",
                 barmode="group",
-                labels={"angkatan": "Angkatan", "jumlah": "Jumlah Mahasiswa", "program_studi": "Program Studi"},
-                color_discrete_sequence=["#1E40AF", "#0891B2", "#059669", "#D97706"],
+                text_auto=True,
+                labels={
+                    "angkatan": "Angkatan",
+                    "jumlah": "Jumlah Mahasiswa",
+                    "program_studi": "Program Studi",
+                },
+                color_discrete_sequence=["#3B82F6", "#06B6D4", "#10B981", "#8B5CF6"],
+            )
+            fig.update_traces(
+                textposition="outside",
+                textfont=dict(size=11, color=muted_color),
+                marker_line_width=0,
             )
             fig.update_layout(
-                margin=dict(t=20, b=20, l=20, r=20),
-                plot_bgcolor="#FFFFFF",
-                paper_bgcolor="#FFFFFF",
-                height=340,
-                legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
+                title=dict(
+                    text="<b>Distribusi Mahasiswa per Angkatan & Prodi</b>",
+                    font=dict(size=15, color=text_color),
+                    x=0.02,
+                    y=0.95,
+                ),
+                barcornerradius=8,
+                bargap=0.28,
+                bargroupgap=0.14,
+                margin=dict(t=72, b=36, l=28, r=20),
+                plot_bgcolor="rgba(0,0,0,0)",
+                paper_bgcolor="rgba(0,0,0,0)",
+                font=dict(color=text_color, family="Plus Jakarta Sans, sans-serif"),
+                height=380,
+                xaxis=dict(
+                    showgrid=False,
+                    linecolor=grid_color,
+                    tickfont=dict(color=muted_color),
+                    title_font=dict(color=muted_color, size=12),
+                ),
+                yaxis=dict(
+                    showgrid=True,
+                    gridcolor=grid_color,
+                    griddash="dot",
+                    zeroline=False,
+                    dtick=1,
+                    tickfont=dict(color=muted_color),
+                    title_font=dict(color=muted_color, size=12),
+                ),
+                legend=dict(
+                    title=None,
+                    orientation="h",
+                    yanchor="bottom",
+                    y=1.01,
+                    xanchor="left",
+                    x=0.0,
+                    font=dict(size=11.5, color=muted_color),
+                ),
             )
-            st.plotly_chart(fig, width='stretch')
+            st.plotly_chart(fig, width="stretch", config={"displayModeBar": False})
         else:
             st.info("Belum ada data mahasiswa.")
 
     with col_right:
         enrollments_df = db.get_enrollments()
-        st.subheader("Komposisi KRS (Reguler vs Mengulang)")
         if not enrollments_df.empty:
             comp = (
                 enrollments_df.groupby(["activity_type", "enrollment_status"])
                 .size()
                 .reset_index(name="jumlah")
             )
-            comp["activity_type"] = comp["activity_type"].map({"course": "Kuliah", "exam": "Ujian"}).fillna(comp["activity_type"])
-            comp["enrollment_status"] = comp["enrollment_status"].map({"regular": "Reguler", "retake": "Mengulang"}).fillna(comp["enrollment_status"])
-            fig2 = px.bar(
-                comp,
-                x="activity_type",
-                y="jumlah",
-                color="enrollment_status",
-                barmode="stack",
-                labels={"activity_type": "Jenis Aktivitas", "jumlah": "Jumlah KRS", "enrollment_status": "Status"},
-                color_discrete_sequence=["#1E40AF", "#D97706"],
+            act_map = {"course": "Kuliah", "exam": "Ujian"}
+            stat_map = {"regular": "Reguler", "retake": "Mengulang"}
+            comp["label"] = comp.apply(
+                lambda r: f"{act_map.get(r['activity_type'], r['activity_type'])} — {stat_map.get(r['enrollment_status'], r['enrollment_status'])}",
+                axis=1,
+            )
+            total_krs = int(comp["jumlah"].sum())
+
+            fig2 = go.Figure(
+                data=[
+                    go.Pie(
+                        labels=comp["label"],
+                        values=comp["jumlah"],
+                        hole=0.62,
+                        textinfo="percent",
+                        textposition="outside",
+                        textfont=dict(size=12, color=text_color),
+                        marker=dict(
+                            colors=["#3B82F6", "#F59E0B", "#06B6D4", "#8B5CF6"],
+                            line=dict(
+                                color="#0F1730" if dark_mode else "#F7FAFF",
+                                width=3,
+                            ),
+                        ),
+                        hovertemplate="<b>%{label}</b><br>Jumlah: %{value} KRS (%{percent})<extra></extra>",
+                    )
+                ]
             )
             fig2.update_layout(
-                margin=dict(t=20, b=20, l=20, r=20),
-                plot_bgcolor="#FFFFFF",
-                paper_bgcolor="#FFFFFF",
-                height=340,
-                legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
+                title=dict(
+                    text="<b>Komposisi KRS (Reguler vs Mengulang)</b>",
+                    font=dict(size=15, color=text_color),
+                    x=0.02,
+                    y=0.95,
+                ),
+                annotations=[
+                    dict(
+                        text=f"<b>{total_krs}</b><br><span style='font-size:11px; color:{muted_color};'>Total KRS</span>",
+                        x=0.5,
+                        y=0.5,
+                        font=dict(size=22, color=text_color),
+                        showarrow=False,
+                    )
+                ],
+                margin=dict(t=72, b=52, l=20, r=20),
+                plot_bgcolor="rgba(0,0,0,0)",
+                paper_bgcolor="rgba(0,0,0,0)",
+                font=dict(color=text_color, family="Plus Jakarta Sans, sans-serif"),
+                height=380,
+                legend=dict(
+                    orientation="h",
+                    yanchor="top",
+                    y=-0.06,
+                    xanchor="center",
+                    x=0.5,
+                    font=dict(size=11.5, color=muted_color),
+                ),
             )
-            st.plotly_chart(fig2, width='stretch')
+            st.plotly_chart(fig2, width="stretch", config={"displayModeBar": False})
         else:
             st.info("Belum ada data KRS / enrollment.")
 
+    st.write("")
     # Recent complaints preview
     st.subheader("Pengaduan Mahasiswa Terbaru")
     complaints_df = db.get_complaints()
@@ -145,7 +232,7 @@ def render(db: DatabaseManager) -> None:
                     "created_at": "Tanggal",
                 }
             ),
-            width='stretch',
+            width="stretch",
             hide_index=True,
         )
     else:
