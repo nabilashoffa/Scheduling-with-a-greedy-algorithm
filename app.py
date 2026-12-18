@@ -28,7 +28,7 @@ from src.authentication import (
     can_access_admin_feature,
 )
 from src.schedule_generator import generate_schedule
-from src.ui_theme import inject_custom_css
+from src.ui_theme import LOGO_SVG, inject_custom_css
 
 st.set_page_config(
     page_title="Smart Academic Scheduler",
@@ -50,42 +50,79 @@ def _init_app_data() -> DatabaseManager:
     return db
 
 
-def _render_login_page(db: DatabaseManager) -> None:
-    st.markdown(
-        """
-        <div style="text-align:center; padding: 1.5rem 0 1rem 0;">
-            <h1 style="font-size:2rem; font-weight:800; color:#0F172A; margin-bottom:0.25rem;">
-                Smart Academic Scheduler
-            </h1>
-            <p style="color:#475569; font-size:0.98rem; margin:0;">
-                Sistem Manajemen Penjadwalan Akademik Berbasis Graph Coloring (Algoritma Greedy Welsh–Powell)
-            </p>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
+def _quick_demo_login(db: DatabaseManager, role: str, username: str, password: str) -> None:
+    ok, user, _ = authenticate_user(db, role, username, password)
+    if ok and user:
+        st.session_state["current_user"] = user
+        st.rerun()
 
-    _, col_center, _ = st.columns([1, 1.3, 1])
+
+def _render_login_page(db: DatabaseManager) -> None:
+    # Top-right dark/light mode toggle button (inspired by reference UI)
+    _, col_toggle = st.columns([11, 1])
+    with col_toggle:
+        is_dark = st.session_state.get("dark_mode", False)
+        icon = "☀️" if is_dark else "🌙"
+        if st.button(icon, key="toggle_theme_login", help="Ubah Mode Terang / Gelap"):
+            st.session_state["dark_mode"] = not is_dark
+            st.rerun()
+
+    _, col_center, _ = st.columns([1.15, 1.35, 1.15])
     with col_center:
-        st.markdown('<div class="login-box">', unsafe_allow_html=True)
-        st.subheader("Masuk ke Sistem")
+        # 3D Squircle Logo + Headings
+        st.markdown(
+            f"""
+            <div class="logo-squircle">{LOGO_SVG}</div>
+            <h1 class="login-title">Selamat Datang</h1>
+            <p class="login-subtitle">Masuk ke Smart Academic Scheduler</p>
+            """,
+            unsafe_allow_html=True,
+        )
 
         role_choice = st.radio(
-            "Pilih Peran Pengguna",
+            "Peran Pengguna",
             [ROLE_ADMIN, ROLE_STUDENT],
             horizontal=True,
+            label_visibility="collapsed",
             format_func=lambda r: "Admin Akademik" if r == ROLE_ADMIN else "Mahasiswa",
         )
 
         with st.form("login_form"):
             if role_choice == ROLE_ADMIN:
-                username = st.text_input("Username Admin", placeholder="admin")
-                password = st.text_input("Kata Sandi", type="password", placeholder="Masukkan kata sandi")
+                username = st.text_input(
+                    "Username Admin",
+                    placeholder="Username Admin (contoh: admin)",
+                    label_visibility="collapsed",
+                )
+                password = st.text_input(
+                    "Kata Sandi",
+                    type="password",
+                    placeholder="Kata Sandi",
+                    label_visibility="collapsed",
+                )
             else:
-                username = st.text_input("NIM / ID Mahasiswa", placeholder="Contoh: MHS001")
-                password = st.text_input("Kata Sandi", type="password", placeholder="NIM atau kata sandi demo")
+                username = st.text_input(
+                    "NIM / ID Mahasiswa",
+                    placeholder="NIM / ID Mahasiswa (contoh: MHS001)",
+                    label_visibility="collapsed",
+                )
+                password = st.text_input(
+                    "Kata Sandi",
+                    type="password",
+                    placeholder="Kata Sandi (NIM atau mahasiswa123)",
+                    label_visibility="collapsed",
+                )
 
-            submitted = st.form_submit_button("Masuk", type="primary", width='stretch')
+            c_rem, c_help = st.columns([1.2, 1])
+            with c_rem:
+                st.checkbox("Ingat saya", value=True, key="remember_me_demo")
+            with c_help:
+                st.markdown(
+                    '<div style="text-align:right; padding-top:0.35rem; font-size:0.84rem; font-weight:600; color:#2563EB;">Sistem Penjadwalan EAS</div>',
+                    unsafe_allow_html=True,
+                )
+
+            submitted = st.form_submit_button("Masuk  →", type="primary", width="stretch")
             if submitted:
                 ok, user, msg = authenticate_user(db, role_choice, username, password)
                 if ok and user:
@@ -95,24 +132,42 @@ def _render_login_page(db: DatabaseManager) -> None:
                 else:
                     st.error(msg)
 
-        st.markdown("</div>", unsafe_allow_html=True)
+        # Quick Demo Access Tiles (Neumorphic cards inspired by social tiles)
+        st.markdown('<div class="login-divider">Atau Masuk Cepat (Demo)</div>', unsafe_allow_html=True)
 
-        with st.expander("Akun Demo untuk Pengujian & Presentasi", expanded=True):
+        q1, q2, q3 = st.columns(3)
+        with q1:
+            if st.button("🛡️ Admin", width="stretch", key="quick_admin"):
+                _quick_demo_login(db, ROLE_ADMIN, DEMO_ADMIN_USERNAME, DEMO_ADMIN_PASSWORD)
+        with q2:
+            if st.button("🎓 MHS001", width="stretch", key="quick_mhs1"):
+                _quick_demo_login(db, ROLE_STUDENT, "MHS001", "MHS001")
+        with q3:
+            if st.button("🎓 MHS005", width="stretch", key="quick_mhs5"):
+                _quick_demo_login(db, ROLE_STUDENT, "MHS005", "MHS005")
+
+        with st.expander("Lihat Detail Kredensial Demo"):
             st.markdown(
                 f"""
-                - **Admin Akademik:** Username `{DEMO_ADMIN_USERNAME}` | Kata sandi `{DEMO_ADMIN_PASSWORD}`
-                - **Mahasiswa (Contoh):**
-                  - `MHS001` (Andi Pratama — Sem. 2 Reguler)
-                  - `MHS005` (Eko Nugroho — Sem. 4 + Mengulang MK Sem. 2)
-                  - `MHS007` (Gilang Ramadhan — Sem. 6 + Mengulang MK Sem. 4)
-                  - `MHS015` (Omar Syarif — Sem. 8 Mata Kuliah Terisolasi)
-                - **Kata sandi Mahasiswa:** gunakan NIM masing-masing (mis. `MHS001`) atau `{DEMO_STUDENT_DEFAULT_PASSWORD}`.
+                - **Admin Akademik:** `{DEMO_ADMIN_USERNAME}` / `{DEMO_ADMIN_PASSWORD}`
+                - **Mahasiswa Reguler:** `MHS001` (Andi Pratama — Sem. 2)
+                - **Mahasiswa Retake Lintas Sem.:** `MHS005` (Eko Nugroho — Sem. 4), `MHS007` (Gilang Ramadhan — Sem. 6)
+                - **Mahasiswa MK Terisolasi:** `MHS015` (Omar Syarif — Sem. 8)
+                - **Kata sandi Mahasiswa:** NIM masing-masing atau `{DEMO_STUDENT_DEFAULT_PASSWORD}`.
                 """
             )
 
+        st.markdown(
+            '<div class="login-footer">RENCANAKAN &nbsp;•&nbsp; JADWALKAN &nbsp;•&nbsp; BEBAS BENTROK</div>',
+            unsafe_allow_html=True,
+        )
+
 
 def main() -> None:
-    inject_custom_css()
+    if "dark_mode" not in st.session_state:
+        st.session_state["dark_mode"] = False
+
+    inject_custom_css(dark_mode=st.session_state["dark_mode"])
     db = _init_app_data()
 
     current_user = st.session_state.get("current_user")
@@ -124,7 +179,15 @@ def main() -> None:
 
     # Sidebar
     with st.sidebar:
-        st.markdown("### Smart Academic Scheduler")
+        sb_col1, sb_col2 = st.columns([1, 2.5])
+        with sb_col1:
+            st.markdown(f'<div class="logo-squircle-sm">{LOGO_SVG}</div>', unsafe_allow_html=True)
+        with sb_col2:
+            st.markdown(
+                "<div style='font-weight:800; font-size:1.02rem; line-height:1.2; padding-top:0.2rem;'>Smart Academic<br/>Scheduler</div>",
+                unsafe_allow_html=True,
+            )
+
         role_label = "Admin Akademik" if role == ROLE_ADMIN else "Mahasiswa"
         st.caption(f"Masuk sebagai: **{current_user.get('display_name')}** ({role_label})")
         st.divider()
@@ -161,9 +224,15 @@ def main() -> None:
             )
 
         st.divider()
-        if st.button("Keluar (Logout)", width='stretch'):
+        is_dark = st.session_state.get("dark_mode", False)
+        if st.button("☀️ Mode Terang" if is_dark else "🌙 Mode Gelap", width="stretch", key="toggle_theme_sidebar"):
+            st.session_state["dark_mode"] = not is_dark
+            st.rerun()
+
+        if st.button("Keluar (Logout)", width="stretch"):
             for k in list(st.session_state.keys()):
-                del st.session_state[k]
+                if k != "dark_mode":
+                    del st.session_state[k]
             st.rerun()
 
     # Route with strict RBAC check
