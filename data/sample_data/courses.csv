@@ -1,0 +1,13 @@
+course_id,course_name,semester_offered,sks,program_studi
+MK001,Algoritma dan Pemrograman,2,3,Informatika
+MK002,Matematika Diskrit,2,3,Informatika
+MK003,Struktur Data,4,3,Informatika
+MK004,Basis Data,4,3,Sistem Informasi
+MK005,Analisis dan Desain Algoritma,6,3,Informatika
+MK006,Rekayasa Perangkat Lunak,6,3,Informatika
+MK007,Sistem Manajemen Basis Data,6,3,Sistem Informasi
+MK008,Pembelajaran Mesin,6,3,Sains Data
+MK009,Kecerdasan Buatan,4,3,Informatika
+MK010,Statistika Terapan,2,3,Sains Data
+MK011,Etika Profesi dan Kewirausahaan,8,2,Informatika
+MK012,Kapita Selekta Teknologi,8,2,Sains Data

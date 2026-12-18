@@ -1,0 +1,6 @@
+course_id,prerequisite_course_id
+MK003,MK001
+MK005,MK003
+MK007,MK004
+MK008,MK010
+MK009,MK002
