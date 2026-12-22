@@ -10,8 +10,8 @@ from database.database import DatabaseManager
 from src.graph_builder import build_conflict_graph
 
 TERM_LABELS = {
-    "ganjil": "Semester Ganjil (Sem. 1, 3, 5, 7)",
-    "genap": "Semester Genap (Sem. 2, 4, 6)",
+    "ganjil": "Semester Ganjil",
+    "genap": "Semester Genap",
 }
 
 
