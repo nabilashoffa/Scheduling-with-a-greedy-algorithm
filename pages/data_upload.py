@@ -137,6 +137,13 @@ def render(db: DatabaseManager) -> None:
         )
         confirm = st.checkbox("Saya mengerti bahwa data saat ini akan diganti dengan dataset sampel bawaan.")
         if st.button("Reset ke Dataset Sampel", type="primary", disabled=not confirm):
+            from src.schedule_generator import generate_schedule
+
             db.seed_sample_data(force=True)
-            st.success("Dataset sampel berhasil dipulihkan! Silakan buat ulang jadwal pada menu Hasil & Publikasi Jadwal.")
+            for act in ("course", "exam"):
+                res = generate_schedule(db, activity_type=act)
+                if res.success:
+                    db.save_schedule(activity_type=act, schedule_rows=res.schedule_rows, is_published=True)
+            db.set_metadata("dataset_version", "sada_its_2023_2028_v1")
+            st.success("Dataset sampel S1 Sains Data (SADA) ITS & jadwal awal berhasil dipulihkan!")
             st.rerun()

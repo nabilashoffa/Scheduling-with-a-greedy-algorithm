@@ -38,15 +38,19 @@ st.set_page_config(
 )
 
 
+DATASET_VERSION = "sada_its_2023_2028_v1"
+
+
 def _init_app_data() -> DatabaseManager:
     db = DatabaseManager()
-    if db.is_empty():
-        db.seed_sample_data()
+    if db.is_empty() or db.get_metadata("dataset_version") != DATASET_VERSION:
+        db.seed_sample_data(force=True)
         # Generate & publish initial sample schedules so demo works out of the box
         for act in ("course", "exam"):
             res = generate_schedule(db, activity_type=act)
             if res.success:
                 db.save_schedule(activity_type=act, schedule_rows=res.schedule_rows, is_published=True)
+        db.set_metadata("dataset_version", DATASET_VERSION)
     return db
 
 

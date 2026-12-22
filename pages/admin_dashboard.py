@@ -13,8 +13,8 @@ from src.ui_theme import render_metric_card, render_page_header, status_badge_ht
 
 def render(db: DatabaseManager) -> None:
     render_page_header(
-        "Dashboard Admin Akademik",
-        "Ringkasan kondisi data akademik, graf konflik, status publikasi jadwal, dan pengaduan mahasiswa secara aktual.",
+        "Dashboard Admin Akademik — S1 Sains Data (SADA) ITS",
+        "Ringkasan kondisi data akademik Program Studi S1 Sains Data ITS (Kurikulum 2023–2028), graf konflik, status publikasi jadwal, dan pengaduan mahasiswa.",
     )
 
     m = compute_dashboard_metrics(db)
@@ -75,24 +75,27 @@ def render(db: DatabaseManager) -> None:
         students_df = db.get_students()
         if not students_df.empty:
             grouped = (
-                students_df.groupby(["angkatan", "program_studi"])
+                students_df.groupby(["angkatan", "semester"])
                 .size()
                 .reset_index(name="jumlah")
             )
             grouped["angkatan"] = grouped["angkatan"].astype(str)
+            grouped["semester_label"] = grouped["semester"].apply(lambda s: f"Sem. {int(s)}")
+            sem_order = [f"Sem. {i}" for i in range(1, 8)]
             fig = px.bar(
                 grouped,
                 x="angkatan",
                 y="jumlah",
-                color="program_studi",
+                color="semester_label",
+                category_orders={"semester_label": sem_order},
                 barmode="group",
                 text_auto=True,
                 labels={
                     "angkatan": "Angkatan",
                     "jumlah": "Jumlah Mahasiswa",
-                    "program_studi": "Program Studi",
+                    "semester_label": "Semester",
                 },
-                color_discrete_sequence=["#3B82F6", "#06B6D4", "#10B981", "#8B5CF6"],
+                color_discrete_sequence=["#2563EB", "#3B82F6", "#06B6D4", "#10B981", "#F59E0B", "#8B5CF6", "#EC4899"],
             )
             fig.update_traces(
                 textposition="outside",
@@ -101,7 +104,7 @@ def render(db: DatabaseManager) -> None:
             )
             fig.update_layout(
                 title=dict(
-                    text="<b>Distribusi Mahasiswa per Angkatan & Prodi</b>",
+                    text="<b>Distribusi Mahasiswa S1 Sains Data per Angkatan & Semester</b>",
                     font=dict(size=15, color=text_color),
                     x=0.02,
                     y=0.95,

@@ -24,7 +24,7 @@ def render(db: DatabaseManager) -> None:
     with tab_list:
         c1, c2, c3 = st.columns([2, 1, 1])
         with c1:
-            search = st.text_input("Cari Kode atau Nama Mata Kuliah", placeholder="Contoh: MK001 atau Algoritma")
+            search = st.text_input("Cari Kode atau Nama Mata Kuliah", placeholder="Contoh: SM234101 atau Kalkulus")
         with c2:
             sem_opts = ["Semua", 1, 2, 3, 4, 5, 6, 7]
             sel_sem = st.selectbox("Filter Semester Penawaran", sem_opts)
@@ -71,13 +71,13 @@ def render(db: DatabaseManager) -> None:
         with st.form("add_course_form", clear_on_submit=True):
             c1, c2 = st.columns(2)
             with c1:
-                cid = st.text_input("Kode Mata Kuliah *", placeholder="MK013")
-                cname = st.text_input("Nama Mata Kuliah *", placeholder="Jaringan Komputer")
+                cid = st.text_input("Kode Mata Kuliah *", placeholder="SD234715")
+                cname = st.text_input("Nama Mata Kuliah *", placeholder="Topik Khusus Sains Data")
                 prodi = st.text_input("Program Studi *", value="Sains Data")
             with c2:
                 sem = st.number_input("Semester Penawaran *", min_value=1, max_value=7, value=4, step=1)
                 sks = st.number_input("Jumlah SKS *", min_value=1, max_value=6, value=3, step=1)
-                prereq = st.text_input("Prasyarat (Opsional, pisahkan koma)", placeholder="MK001, MK003")
+                prereq = st.text_input("Prasyarat (Opsional, pisahkan koma)", placeholder="SD234103, SD234405")
 
             if st.form_submit_button("Simpan Mata Kuliah Baru", type="primary"):
                 if not cid.strip() or not cname.strip() or not prodi.strip():
