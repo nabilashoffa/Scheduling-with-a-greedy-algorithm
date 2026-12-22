@@ -146,12 +146,12 @@ def test_schedule_publication_and_revision_history(temp_db):
     assert res.success
     assert res.is_valid
 
-    # Approve and apply revision linked to CMP002
+    # Approve and apply revision linked to CMP001
     rev_id = approve_and_apply_revision(
         db=temp_db,
         result=res,
         reason="Penambahan KRS terverifikasi MHS007 -> SD234502",
-        complaint_id="CMP002",
+        complaint_id="CMP001",
         publish_immediately=True,
     )
     assert rev_id >= 1
@@ -159,11 +159,11 @@ def test_schedule_publication_and_revision_history(temp_db):
     # Check revision history persisted
     hist = temp_db.get_revision_history()
     assert len(hist) == 1
-    assert hist.iloc[0]["complaint_id"] == "CMP002"
+    assert hist.iloc[0]["complaint_id"] == "CMP001"
     assert hist.iloc[0]["approval_status"] == "Approved"
 
     # Check schedule is published and complaint marked Resolved
     assert temp_db.get_metadata("course_schedule_status") == "Published"
     c_df = temp_db.get_complaints()
-    cmp2 = c_df[c_df["complaint_id"] == "CMP002"].iloc[0]
-    assert cmp2["status"] == "Resolved"
+    cmp1 = c_df[c_df["complaint_id"] == "CMP001"].iloc[0]
+    assert cmp1["status"] == "Resolved"

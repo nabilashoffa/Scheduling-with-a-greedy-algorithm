@@ -146,6 +146,6 @@ def render(db: DatabaseManager) -> None:
                 if res.success:
                     db.save_schedule(activity_type=act, schedule_rows=res.schedule_rows, is_published=True)
             db.set_metadata("active_term", active_term)
-            db.set_metadata("dataset_version", "sada_its_2023_2028_v2")
+            db.set_metadata("dataset_version", "sada_its_2023_2028_v3")
             st.success("Dataset sampel S1 Sains Data (SADA) ITS & jadwal awal berhasil dipulihkan!")
             st.rerun()

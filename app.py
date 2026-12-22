@@ -39,7 +39,7 @@ st.set_page_config(
 )
 
 
-DATASET_VERSION = "sada_its_2023_2028_v2"
+DATASET_VERSION = "sada_its_2023_2028_v3"
 
 
 def _sync_term_schedules(db: DatabaseManager, term: str, publish: bool = True) -> None:
