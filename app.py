@@ -27,6 +27,7 @@ from src.authentication import (
     authenticate_user,
     can_access_admin_feature,
 )
+from src.data_processing import TERM_LABELS, get_term_label
 from src.schedule_generator import generate_schedule
 from src.ui_theme import LOGO_SVG, inject_custom_css
 
@@ -38,19 +39,27 @@ st.set_page_config(
 )
 
 
-DATASET_VERSION = "sada_its_2023_2028_v1"
+DATASET_VERSION = "sada_its_2023_2028_v2"
+
+
+def _sync_term_schedules(db: DatabaseManager, term: str, publish: bool = True) -> None:
+    """Generate schedules for the selected academic term (ganjil/genap)."""
+    for act in ("course", "exam"):
+        res = generate_schedule(db, activity_type=act, term=term)
+        if res.success:
+            db.save_schedule(activity_type=act, schedule_rows=res.schedule_rows, is_published=publish)
+    db.set_metadata("active_term", term)
+    db.set_metadata("scheduled_term", term)
 
 
 def _init_app_data() -> DatabaseManager:
     db = DatabaseManager()
     if db.is_empty() or db.get_metadata("dataset_version") != DATASET_VERSION:
         db.seed_sample_data(force=True)
-        # Generate & publish initial sample schedules so demo works out of the box
-        for act in ("course", "exam"):
-            res = generate_schedule(db, activity_type=act)
-            if res.success:
-                db.save_schedule(activity_type=act, schedule_rows=res.schedule_rows, is_published=True)
+        _sync_term_schedules(db, term="ganjil", publish=True)
         db.set_metadata("dataset_version", DATASET_VERSION)
+    if not db.get_metadata("active_term"):
+        db.set_metadata("active_term", "ganjil")
     return db
 
 
@@ -185,6 +194,20 @@ def main() -> None:
         st.divider()
 
         if role == ROLE_ADMIN:
+            curr_term = db.get_metadata("active_term", "ganjil")
+            sel_term = st.selectbox(
+                "Periode Akademik Aktif",
+                ["ganjil", "genap"],
+                index=0 if curr_term == "ganjil" else 1,
+                format_func=lambda t: TERM_LABELS[t],
+                key="sidebar_active_term",
+            )
+            if sel_term != curr_term:
+                _sync_term_schedules(db, term=sel_term, publish=True)
+                st.session_state.pop("last_resched_result", None)
+                st.rerun()
+
+            st.divider()
             admin_pages = [
                 "Dashboard Admin",
                 "Manajemen Mahasiswa",

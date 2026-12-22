@@ -9,7 +9,7 @@ import streamlit as st
 from database.database import DatabaseManager
 from src.authentication import enforce_student_access
 from src.complaint_manager import COMPLAINT_CATEGORIES
-from src.data_processing import annotate_enrollments, dataframe_to_csv_bytes
+from src.data_processing import annotate_enrollments, dataframe_to_csv_bytes, get_term_label, get_term_semesters
 from src.schedule_generator import build_timetable_matrix
 from src.ui_theme import render_metric_card, render_page_header, status_badge_html
 
@@ -24,10 +24,19 @@ def render(db: DatabaseManager, current_user: Dict[str, Any]) -> None:
         st.error("Data profil mahasiswa tidak ditemukan.")
         return
 
+    active_term = db.get_metadata("active_term", "ganjil")
+    term_label = get_term_label(active_term)
+
     render_page_header(
         f"Portal Mahasiswa — {student['student_name']}",
-        "Akses profil akademik, daftar mata kuliah (reguler & mengulang), jadwal kuliah/ujian pribadi, serta layanan pengaduan jadwal.",
+        f"Periode Akademik Aktif: {term_label}. Akses profil akademik, KRS, jadwal kuliah/ujian pribadi, serta layanan pengaduan.",
     )
+
+    if int(student["semester"]) not in get_term_semesters(active_term):
+        st.info(
+            f"Periode akademik aktif saat ini adalah **{term_label}**, sedangkan Anda terdaftar di **Semester {student['semester']}**. "
+            "Jadwal untuk semester Anda akan tampil ketika Admin Akademik mengaktifkan periode semester yang sesuai."
+        )
 
     # Profile summary cards
     c1, c2, c3, c4 = st.columns(4)

@@ -9,6 +9,7 @@ import networkx as nx
 import pandas as pd
 
 from database.database import DatabaseManager
+from src.data_processing import filter_df_by_term
 from src.graph_builder import build_conflict_graph
 from src.greedy_algorithm import WelshPowellResult, validate_coloring, welsh_powell_coloring
 
@@ -56,10 +57,13 @@ def generate_schedule(
     db: DatabaseManager,
     activity_type: str = "course",
     include_empty_courses: bool = False,
+    term: Optional[str] = None,
 ) -> ScheduleGenerationResult:
-    """Run Welsh–Powell Graph Coloring and map colors to real time slots."""
-    enrollments_df = db.get_enrollments(activity_type=activity_type)
-    courses_df = db.get_courses()
+    """Run Welsh–Powell Graph Coloring and map colors to real time slots for the given term."""
+    enrollments_df = filter_df_by_term(
+        db.get_enrollments(activity_type=activity_type), term, semester_col="semester_offered"
+    )
+    courses_df = filter_df_by_term(db.get_courses(), term, semester_col="semester_offered")
     slots_df = sort_time_slots(db.get_time_slots(activity_type=activity_type))
 
     G = build_conflict_graph(

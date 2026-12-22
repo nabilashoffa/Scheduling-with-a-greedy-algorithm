@@ -5,7 +5,7 @@ from __future__ import annotations
 import streamlit as st
 
 from database.database import DatabaseManager
-from src.data_processing import dataframe_to_csv_bytes
+from src.data_processing import dataframe_to_csv_bytes, filter_df_by_term, get_term_label
 from src.graph_builder import build_conflict_graph, build_graph_figure
 from src.rescheduling import approve_and_apply_revision, run_rescheduling_from_db
 from src.schedule_generator import sort_time_slots, verify_schedule_conflict_free
@@ -13,10 +13,12 @@ from src.ui_theme import render_metric_card, render_page_header
 
 
 def render(db: DatabaseManager) -> None:
+    active_term = db.get_metadata("active_term", "ganjil")
+    term_label = get_term_label(active_term)
+
     render_page_header(
-        "Smart Rescheduling (Revisi Jadwal Inkremental)",
-        "Revisi jadwal secara terarah dengan meminimalkan perubahan pada mata kuliah yang tidak terdampak. "
-        "Persetujuan Admin diperlukan sebelum jadwal revisi dipublikasikan.",
+        f"Smart Rescheduling — {term_label}",
+        "Revisi jadwal secara terarah pada periode semester aktif dengan meminimalkan perubahan pada mata kuliah yang tidak terdampak.",
     )
 
     st.info(
@@ -41,9 +43,9 @@ def render(db: DatabaseManager) -> None:
             format_func=lambda x: "Jadwal Kuliah (course)" if x == "course" else "Jadwal Ujian (exam)",
         )
 
-        current_sched = db.get_schedule(activity_type=activity_type)
-        enrollments_df = db.get_enrollments(activity_type=activity_type)
-        courses_df = db.get_courses()
+        current_sched = filter_df_by_term(db.get_schedule(activity_type=activity_type), active_term, semester_col="semester_offered")
+        enrollments_df = filter_df_by_term(db.get_enrollments(activity_type=activity_type), active_term, semester_col="semester_offered")
+        courses_df = filter_df_by_term(db.get_courses(), active_term, semester_col="semester_offered")
         G = build_conflict_graph(enrollments_df, courses_df, activity_type=activity_type)
 
         if G.number_of_nodes() == 0:
@@ -96,7 +98,7 @@ def render(db: DatabaseManager) -> None:
         )
 
         if st.button("Cari Solusi Smart Rescheduling", type="primary"):
-            res = run_rescheduling_from_db(db, activity_type=activity_type, affected_courses=selected_affected)
+            res = run_rescheduling_from_db(db, activity_type=activity_type, affected_courses=selected_affected, term=active_term)
             st.session_state["last_resched_result"] = res
             st.session_state["last_resched_reason"] = reason
             st.session_state["last_resched_complaint"] = linked_complaint_id

@@ -1,13 +1,43 @@
-"""Data processing, analytics, and CSV export helpers."""
+"""Data processing, academic term (Ganjil/Genap) filtering, analytics, and CSV export helpers."""
 
 from __future__ import annotations
 
-from typing import Dict, Any
+from typing import Any, Dict, List, Optional
 
 import pandas as pd
 
 from database.database import DatabaseManager
 from src.graph_builder import build_conflict_graph
+
+TERM_LABELS = {
+    "ganjil": "Semester Ganjil (Sem. 1, 3, 5, 7)",
+    "genap": "Semester Genap (Sem. 2, 4, 6)",
+}
+
+
+def get_term_semesters(term: Optional[str]) -> List[int]:
+    """Return list of semester numbers belonging to the selected academic term."""
+    t = (term or "ganjil").strip().lower()
+    if t == "ganjil":
+        return [1, 3, 5, 7]
+    if t == "genap":
+        return [2, 4, 6]
+    return [1, 2, 3, 4, 5, 6, 7]
+
+
+def get_term_label(term: Optional[str]) -> str:
+    t = (term or "ganjil").strip().lower()
+    return TERM_LABELS.get(t, "Semua Semester")
+
+
+def filter_df_by_term(df: pd.DataFrame, term: Optional[str], semester_col: str = "semester_offered") -> pd.DataFrame:
+    """Filter a DataFrame so only rows matching the active academic term (Ganjil/Genap) remain."""
+    if df is None or df.empty or not term or term == "all":
+        return df.copy() if df is not None else pd.DataFrame()
+    if semester_col not in df.columns:
+        return df.copy()
+    allowed = set(get_term_semesters(term))
+    return df[df[semester_col].isin(allowed)].copy()
 
 
 def annotate_enrollments(enrollments_df: pd.DataFrame) -> pd.DataFrame:
@@ -23,13 +53,13 @@ def annotate_enrollments(enrollments_df: pd.DataFrame) -> pd.DataFrame:
     return df
 
 
-def compute_dashboard_metrics(db: DatabaseManager) -> Dict[str, Any]:
-    """Compute real-time statistics from the database for the Admin Dashboard."""
-    students_df = db.get_students()
-    courses_df = db.get_courses()
-    enrollments_df = db.get_enrollments()
-    course_sched_df = db.get_schedule(activity_type="course")
-    exam_sched_df = db.get_schedule(activity_type="exam")
+def compute_dashboard_metrics(db: DatabaseManager, term: Optional[str] = None) -> Dict[str, Any]:
+    """Compute real-time statistics from the database for the Admin Dashboard (term-aware)."""
+    students_df = filter_df_by_term(db.get_students(), term, semester_col="semester")
+    courses_df = filter_df_by_term(db.get_courses(), term, semester_col="semester_offered")
+    enrollments_df = filter_df_by_term(db.get_enrollments(), term, semester_col="semester_offered")
+    course_sched_df = filter_df_by_term(db.get_schedule(activity_type="course"), term, semester_col="semester_offered")
+    exam_sched_df = filter_df_by_term(db.get_schedule(activity_type="exam"), term, semester_col="semester_offered")
     complaints_df = db.get_complaints()
 
     course_graph = build_conflict_graph(enrollments_df, courses_df, activity_type="course")

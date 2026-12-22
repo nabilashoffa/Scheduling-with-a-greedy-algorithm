@@ -7,17 +7,20 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from database.database import DatabaseManager
-from src.data_processing import compute_dashboard_metrics
+from src.data_processing import compute_dashboard_metrics, filter_df_by_term, get_term_label, get_term_semesters
 from src.ui_theme import render_metric_card, render_page_header, status_badge_html
 
 
 def render(db: DatabaseManager) -> None:
+    active_term = db.get_metadata("active_term", "ganjil")
+    term_label = get_term_label(active_term)
+
     render_page_header(
-        "Dashboard Admin Akademik — S1 Sains Data (SADA) ITS",
-        "Ringkasan kondisi data akademik Program Studi S1 Sains Data ITS (Kurikulum 2023–2028), graf konflik, status publikasi jadwal, dan pengaduan mahasiswa.",
+        f"Dashboard Admin Akademik — {term_label}",
+        "Ringkasan kondisi data akademik Program Studi S1 Sains Data (SADA) ITS Kurikulum 2023–2028 pada periode semester aktif.",
     )
 
-    m = compute_dashboard_metrics(db)
+    m = compute_dashboard_metrics(db, term=active_term)
     text_color = "#0B1437"
     muted_color = "#64748B"
     grid_color = "rgba(148, 163, 184, 0.25)"
@@ -72,7 +75,7 @@ def render(db: DatabaseManager) -> None:
     col_left, col_right = st.columns(2, gap="medium")
 
     with col_left:
-        students_df = db.get_students()
+        students_df = filter_df_by_term(db.get_students(), active_term, semester_col="semester")
         if not students_df.empty:
             grouped = (
                 students_df.groupby(["angkatan", "semester"])
@@ -81,7 +84,7 @@ def render(db: DatabaseManager) -> None:
             )
             grouped["angkatan"] = grouped["angkatan"].astype(str)
             grouped["semester_label"] = grouped["semester"].apply(lambda s: f"Sem. {int(s)}")
-            sem_order = [f"Sem. {i}" for i in range(1, 8)]
+            sem_order = [f"Sem. {i}" for i in get_term_semesters(active_term)]
             fig = px.bar(
                 grouped,
                 x="angkatan",
@@ -147,7 +150,7 @@ def render(db: DatabaseManager) -> None:
             st.info("Belum ada data mahasiswa.")
 
     with col_right:
-        enrollments_df = db.get_enrollments()
+        enrollments_df = filter_df_by_term(db.get_enrollments(), active_term, semester_col="semester_offered")
         if not enrollments_df.empty:
             comp = (
                 enrollments_df.groupby(["activity_type", "enrollment_status"])

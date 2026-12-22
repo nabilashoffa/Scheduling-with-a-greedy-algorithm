@@ -6,7 +6,7 @@ import pandas as pd
 import streamlit as st
 
 from database.database import DatabaseManager
-from src.data_processing import dataframe_to_csv_bytes
+from src.data_processing import dataframe_to_csv_bytes, filter_df_by_term, get_term_label, get_term_semesters
 from src.schedule_generator import (
     build_timetable_matrix,
     generate_schedule,
@@ -18,9 +18,12 @@ from src.ui_theme import render_metric_card, render_page_header, status_badge_ht
 
 
 def render(db: DatabaseManager) -> None:
+    active_term = db.get_metadata("active_term", "ganjil")
+    term_label = get_term_label(active_term)
+
     render_page_header(
-        "Hasil & Publikasi Jadwal",
-        "Jalankan algoritma Welsh–Powell untuk memetakan warna ke slot waktu nyata, tinjau jadwal dari berbagai sudut pandang, dan publikasikan ke portal mahasiswa.",
+        f"Hasil & Publikasi Jadwal — {term_label}",
+        "Jalankan algoritma Welsh–Powell untuk periode semester aktif, tinjau jadwal dari berbagai sudut pandang, dan publikasikan ke portal mahasiswa.",
     )
 
     tab_gen, tab_views, tab_slots = st.tabs(
@@ -40,7 +43,9 @@ def render(db: DatabaseManager) -> None:
         )
         label_act = "Kuliah" if activity_type == "course" else "Ujian"
         current_status = db.get_metadata(f"{activity_type}_schedule_status", "Belum Dibuat")
-        current_sched = db.get_schedule(activity_type=activity_type)
+        current_sched = filter_df_by_term(db.get_schedule(activity_type=activity_type), active_term, semester_col="semester_offered")
+        term_enr = filter_df_by_term(db.get_enrollments(activity_type=activity_type), active_term, semester_col="semester_offered")
+        term_courses = filter_df_by_term(db.get_courses(), active_term, semester_col="semester_offered")
 
         st.markdown(
             f"""
@@ -58,13 +63,13 @@ def render(db: DatabaseManager) -> None:
         col_btn1, col_btn2, col_btn3 = st.columns(3)
         with col_btn1:
             if st.button(f"Buat Jadwal {label_act} (Welsh–Powell)", type="primary", width='stretch'):
-                res = generate_schedule(db, activity_type=activity_type)
+                res = generate_schedule(db, activity_type=activity_type, term=active_term)
                 if not res.success:
                     st.error(res.error_message)
                 else:
                     db.save_schedule(activity_type=activity_type, schedule_rows=res.schedule_rows, is_published=False)
                     st.success(
-                        f"Jadwal {label_act} berhasil dibuat sebagai **Draf** menggunakan {res.wp_result.num_colors} slot "
+                        f"Jadwal {label_act} ({term_label}) berhasil dibuat sebagai **Draf** menggunakan {res.wp_result.num_colors} slot "
                         f"untuk {len(res.schedule_df)} mata kuliah (terverifikasi 0 konflik). "
                         "Tinjau hasil di bawah sebelum mempublikasikan."
                     )
@@ -77,7 +82,7 @@ def render(db: DatabaseManager) -> None:
                 disabled=current_sched.empty or current_status == "Published",
             ):
                 ok, conflicts = verify_schedule_conflict_free(
-                    current_sched, db.get_enrollments(activity_type=activity_type), db.get_courses(), activity_type
+                    current_sched, term_enr, term_courses, activity_type
                 )
                 if not ok:
                     st.error(f"Publikasi ditolak! Ditemukan bentrok pada jadwal: {conflicts}. Jalankan ulang penjadwalan atau Smart Rescheduling.")
@@ -98,7 +103,7 @@ def render(db: DatabaseManager) -> None:
 
         if not current_sched.empty:
             ok, conflicts = verify_schedule_conflict_free(
-                current_sched, db.get_enrollments(activity_type=activity_type), db.get_courses(), activity_type
+                current_sched, term_enr, term_courses, activity_type
             )
             if ok:
                 st.success("Validasi Konflik: Jadwal saat ini bebas bentrok terhadap seluruh data KRS aktual.")
@@ -143,7 +148,7 @@ def render(db: DatabaseManager) -> None:
     # TAB 2: Multi-View & CSV Export
     # ------------------------------------------------------------------
     with tab_views:
-        all_sched = db.get_schedule()
+        all_sched = filter_df_by_term(db.get_schedule(), active_term, semester_col="semester_offered")
         if all_sched.empty:
             st.info("Belum ada jadwal tersimpan. Buat jadwal terlebih dahulu pada tab pertama.")
         else:
@@ -172,7 +177,7 @@ def render(db: DatabaseManager) -> None:
             if view_mode == "Jadwal Keseluruhan":
                 c1, c2 = st.columns(2)
                 with c1:
-                    sem_opts = ["Semua", 1, 2, 3, 4, 5, 6, 7]
+                    sem_opts = ["Semua"] + get_term_semesters(active_term)
                     sel_sem = st.selectbox("Filter Semester Penawaran", sem_opts)
                 with c2:
                     course_q = st.text_input("Cari Kode / Nama Mata Kuliah", placeholder="Ketik kata kunci...")

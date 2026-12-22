@@ -139,11 +139,13 @@ def render(db: DatabaseManager) -> None:
         if st.button("Reset ke Dataset Sampel", type="primary", disabled=not confirm):
             from src.schedule_generator import generate_schedule
 
+            active_term = db.get_metadata("active_term", "ganjil")
             db.seed_sample_data(force=True)
             for act in ("course", "exam"):
-                res = generate_schedule(db, activity_type=act)
+                res = generate_schedule(db, activity_type=act, term=active_term)
                 if res.success:
                     db.save_schedule(activity_type=act, schedule_rows=res.schedule_rows, is_published=True)
-            db.set_metadata("dataset_version", "sada_its_2023_2028_v1")
+            db.set_metadata("active_term", active_term)
+            db.set_metadata("dataset_version", "sada_its_2023_2028_v2")
             st.success("Dataset sampel S1 Sains Data (SADA) ITS & jadwal awal berhasil dipulihkan!")
             st.rerun()

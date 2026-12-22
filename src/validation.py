@@ -41,6 +41,25 @@ def check_mandatory_sem4_rule(course_id: str, student_semester: int) -> Tuple[bo
     return True, ""
 
 
+def check_term_parity_rule(course_semester: int, active_term: str) -> Tuple[bool, str]:
+    """Ensure a course's semester matches the active academic term (Ganjil: 1,3,5,7; Genap: 2,4,6)."""
+    t = (active_term or "ganjil").strip().lower()
+    sem = int(course_semester)
+    if t == "ganjil" and sem % 2 == 0:
+        return (
+            False,
+            f"Periode aktif saat ini adalah **Semester Ganjil (1, 3, 5, 7)**. "
+            f"Mata kuliah Semester {sem} hanya ditawarkan pada **Semester Genap**.",
+        )
+    if t == "genap" and sem % 2 != 0:
+        return (
+            False,
+            f"Periode aktif saat ini adalah **Semester Genap (2, 4, 6)**. "
+            f"Mata kuliah Semester {sem} hanya ditawarkan pada **Semester Ganjil**.",
+        )
+    return True, ""
+
+
 @dataclass
 class ValidationResult:
     is_valid: bool

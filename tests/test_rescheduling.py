@@ -20,7 +20,7 @@ from src.rescheduling import (
     run_rescheduling_from_db,
 )
 from src.schedule_generator import generate_schedule
-from src.validation import check_mandatory_sem4_rule
+from src.validation import check_mandatory_sem4_rule, check_term_parity_rule
 
 
 @pytest.fixture()
@@ -86,6 +86,25 @@ def test_mandatory_sem4_rule_sada_its():
     # Non-TPB course allowed in Semester 5+
     ok_other, _ = check_mandatory_sem4_rule("SD234305", 5)
     assert ok_other
+
+
+def test_term_ganjil_genap_separation(temp_db):
+    res_ganjil = generate_schedule(temp_db, activity_type="course", term="ganjil")
+    assert res_ganjil.success
+    assert set(res_ganjil.schedule_df["semester_offered"].unique()).issubset({1, 3, 5, 7})
+
+    res_genap = generate_schedule(temp_db, activity_type="course", term="genap")
+    assert res_genap.success
+    assert set(res_genap.schedule_df["semester_offered"].unique()).issubset({2, 4, 6})
+
+    ok1, _ = check_term_parity_rule(3, "ganjil")
+    assert ok1
+    ok2, _ = check_term_parity_rule(4, "ganjil")
+    assert not ok2
+    ok3, _ = check_term_parity_rule(4, "genap")
+    assert ok3
+    ok4, _ = check_term_parity_rule(5, "genap")
+    assert not ok4
 
 
 def test_smart_rescheduling_preserves_unaffected_courses():

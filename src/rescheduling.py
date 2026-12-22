@@ -16,6 +16,7 @@ import networkx as nx
 import pandas as pd
 
 from database.database import DatabaseManager
+from src.data_processing import filter_df_by_term
 from src.graph_builder import build_conflict_graph
 from src.greedy_algorithm import validate_coloring
 from src.schedule_generator import sort_time_slots
@@ -339,12 +340,17 @@ def run_rescheduling_from_db(
     db: DatabaseManager,
     activity_type: str,
     affected_courses: List[str],
+    term: Optional[str] = None,
 ) -> ReschedulingResult:
-    """Convenience wrapper that loads live DB data and computes a smart reschedule proposal."""
-    enrollments_df = db.get_enrollments(activity_type=activity_type)
-    courses_df = db.get_courses()
+    """Convenience wrapper that loads live DB data for the active term and computes a smart reschedule."""
+    enrollments_df = filter_df_by_term(
+        db.get_enrollments(activity_type=activity_type), term, semester_col="semester_offered"
+    )
+    courses_df = filter_df_by_term(db.get_courses(), term, semester_col="semester_offered")
     slots_df = sort_time_slots(db.get_time_slots(activity_type=activity_type))
-    current_sched = db.get_schedule(activity_type=activity_type)
+    current_sched = filter_df_by_term(
+        db.get_schedule(activity_type=activity_type), term, semester_col="semester_offered"
+    )
 
     G = build_conflict_graph(enrollments_df, courses_df, activity_type=activity_type)
     prev_coloring: Dict[str, int] = {}

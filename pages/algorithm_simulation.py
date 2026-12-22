@@ -6,15 +6,19 @@ import pandas as pd
 import streamlit as st
 
 from database.database import DatabaseManager
+from src.data_processing import filter_df_by_term, get_term_label
 from src.graph_builder import build_conflict_graph, build_graph_figure, compute_graph_layout
 from src.greedy_algorithm import welsh_powell_coloring
 from src.ui_theme import render_metric_card, render_page_header
 
 
 def render(db: DatabaseManager) -> None:
+    active_term = db.get_metadata("active_term", "ganjil")
+    term_label = get_term_label(active_term)
+
     render_page_header(
-        "Simulasi Algoritma Welsh–Powell",
-        "Telusuri setiap langkah eksekusi aktual algoritma Greedy Graph Coloring (Welsh–Powell) dari pengurutan derajat hingga penugasan warna.",
+        f"Simulasi Algoritma Welsh–Powell — {term_label}",
+        "Telusuri setiap langkah eksekusi aktual algoritma Greedy Graph Coloring (Welsh–Powell) pada periode semester aktif.",
     )
 
     activity_type = st.radio(
@@ -25,8 +29,8 @@ def render(db: DatabaseManager) -> None:
         key="sim_activity_type",
     )
 
-    enrollments_df = db.get_enrollments(activity_type=activity_type)
-    courses_df = db.get_courses()
+    enrollments_df = filter_df_by_term(db.get_enrollments(activity_type=activity_type), active_term, semester_col="semester_offered")
+    courses_df = filter_df_by_term(db.get_courses(), active_term, semester_col="semester_offered")
     G = build_conflict_graph(enrollments_df, courses_df, activity_type=activity_type)
 
     if G.number_of_nodes() == 0:

@@ -5,20 +5,25 @@ from __future__ import annotations
 import streamlit as st
 
 from database.database import DatabaseManager
-from src.data_processing import annotate_enrollments
+from src.data_processing import annotate_enrollments, filter_df_by_term, get_term_label
 from src.ui_theme import render_page_header
-from src.validation import check_mandatory_sem4_rule
+from src.validation import check_mandatory_sem4_rule, check_term_parity_rule
 
 
 def render(db: DatabaseManager) -> None:
+    active_term = db.get_metadata("active_term", "ganjil")
+    term_label = get_term_label(active_term)
+
     render_page_header(
-        "Manajemen KRS / Enrollment",
-        "Kelola relasi aktual mahasiswa–mata kuliah (reguler, mengulang, maupun lintas semester) sebagai dasar pembentukan graf konflik.",
+        f"Manajemen KRS / Enrollment — {term_label}",
+        "Kelola relasi aktual mahasiswa–mata kuliah (reguler, mengulang, maupun lintas semester) pada periode semester aktif.",
     )
 
     students_df = db.get_students()
-    courses_df = db.get_courses()
-    enrollments_df = annotate_enrollments(db.get_enrollments())
+    courses_df = filter_df_by_term(db.get_courses(), active_term, semester_col="semester_offered")
+    enrollments_df = annotate_enrollments(
+        filter_df_by_term(db.get_enrollments(), active_term, semester_col="semester_offered")
+    )
 
     tab_list, tab_add, tab_del = st.tabs(["Daftar KRS", "Tambah / Ubah KRS", "Hapus KRS"])
 
@@ -109,9 +114,14 @@ def render(db: DatabaseManager) -> None:
                     sid = sel_s.split(" — ")[0]
                     cid = sel_c.split(" — ")[0]
                     stu = db.get_student(sid)
+                    crs = db.get_course(cid)
                     stu_sem = int(stu["semester"]) if stu else 1
-                    allowed, rule_msg = check_mandatory_sem4_rule(cid, stu_sem)
-                    if not allowed:
+                    crs_sem = int(crs["semester_offered"]) if crs else 1
+                    allowed_sem4, rule_msg = check_mandatory_sem4_rule(cid, stu_sem)
+                    allowed_parity, parity_msg = check_term_parity_rule(crs_sem, active_term)
+                    if not allowed_parity:
+                        st.error(parity_msg)
+                    elif not allowed_sem4:
                         st.error(rule_msg)
                     else:
                         db.upsert_enrollment(sid, cid, sel_act, sel_status)

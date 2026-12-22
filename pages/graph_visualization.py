@@ -5,7 +5,7 @@ from __future__ import annotations
 import streamlit as st
 
 from database.database import DatabaseManager
-from src.data_processing import dataframe_to_csv_bytes
+from src.data_processing import dataframe_to_csv_bytes, filter_df_by_term, get_term_label
 from src.graph_builder import (
     build_conflict_graph,
     build_graph_figure,
@@ -17,9 +17,12 @@ from src.ui_theme import render_metric_card, render_page_header
 
 
 def render(db: DatabaseManager) -> None:
+    active_term = db.get_metadata("active_term", "ganjil")
+    term_label = get_term_label(active_term)
+
     render_page_header(
-        "Graf Konflik Akademik",
-        "Konstruksi dan visualisasi graf konflik terpisah untuk jadwal Kuliah (course) dan Ujian (exam) menggunakan NetworkX & Plotly.",
+        f"Graf Konflik Akademik — {term_label}",
+        "Konstruksi dan visualisasi graf konflik terpisah untuk jadwal Kuliah (course) dan Ujian (exam) pada periode semester aktif.",
     )
 
     c_act, c_lay, c_opt = st.columns([1.6, 1.4, 1.5])
@@ -44,9 +47,9 @@ def render(db: DatabaseManager) -> None:
         st.write("")
         include_empty = st.checkbox("Tampilkan MK tanpa mahasiswa (derajat 0)", value=False)
 
-    enrollments_df = db.get_enrollments(activity_type=activity_type)
-    courses_df = db.get_courses()
-    sched_df = db.get_schedule(activity_type=activity_type)
+    enrollments_df = filter_df_by_term(db.get_enrollments(activity_type=activity_type), active_term, semester_col="semester_offered")
+    courses_df = filter_df_by_term(db.get_courses(), active_term, semester_col="semester_offered")
+    sched_df = filter_df_by_term(db.get_schedule(activity_type=activity_type), active_term, semester_col="semester_offered")
 
     G = build_conflict_graph(
         enrollments_df=enrollments_df,
