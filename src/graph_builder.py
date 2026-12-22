@@ -604,14 +604,14 @@ def build_graph_figure(
     all_ys = node_y + sub_y
     span_x = max(max(all_xs) - min(all_xs), 1.0)
     span_y = max(max(all_ys) - min(all_ys), 1.0)
-    pad_x = span_x * 0.16
-    pad_y_bottom = span_y * 0.18
+    pad_x = span_x * 0.18
+    pad_y_bottom = span_y * 0.24
     pad_y_top = span_y * 0.22
 
     fig.update_layout(
-        title=dict(text=f"<b>{title}</b>", font=dict(size=15, color=text_color), x=0.02, y=0.96),
+        title=dict(text=f"<b>{title}</b>", font=dict(size=15, color=text_color), x=0.02, y=0.97),
         hovermode="closest",
-        margin=dict(b=46, l=20, r=20, t=58),
+        margin=dict(b=105, l=24, r=24, t=60),
         xaxis=dict(
             showgrid=False,
             zeroline=False,
@@ -627,14 +627,16 @@ def build_graph_figure(
         legend=dict(
             orientation="h",
             yanchor="top",
-            y=-0.02,
+            y=-0.08,
             xanchor="center",
             x=0.5,
+            entrywidth=0.30,
+            entrywidthmode="fraction",
             font=dict(size=11, color=sub_text_color),
             bgcolor="rgba(0,0,0,0)",
         ),
         plot_bgcolor="rgba(0,0,0,0)",
         paper_bgcolor="rgba(0,0,0,0)",
-        height=580,
+        height=630,
     )
     return fig

@@ -112,11 +112,11 @@ def render(db: DatabaseManager) -> None:
                 barcornerradius=8,
                 bargap=0.28,
                 bargroupgap=0.14,
-                margin=dict(t=72, b=36, l=28, r=20),
+                margin=dict(t=56, b=88, l=28, r=20),
                 plot_bgcolor="rgba(0,0,0,0)",
                 paper_bgcolor="rgba(0,0,0,0)",
                 font=dict(color=text_color, family="Plus Jakarta Sans, sans-serif"),
-                height=380,
+                height=410,
                 xaxis=dict(
                     showgrid=False,
                     linecolor=grid_color,
@@ -135,11 +135,11 @@ def render(db: DatabaseManager) -> None:
                 legend=dict(
                     title=None,
                     orientation="h",
-                    yanchor="bottom",
-                    y=1.01,
-                    xanchor="left",
-                    x=0.0,
-                    font=dict(size=11.5, color=muted_color),
+                    yanchor="top",
+                    y=-0.20,
+                    xanchor="center",
+                    x=0.5,
+                    font=dict(size=11, color=muted_color),
                 ),
             )
             st.plotly_chart(fig, width="stretch", config={"displayModeBar": False})
@@ -198,18 +198,18 @@ def render(db: DatabaseManager) -> None:
                         showarrow=False,
                     )
                 ],
-                margin=dict(t=72, b=52, l=20, r=20),
+                margin=dict(t=56, b=88, l=20, r=20),
                 plot_bgcolor="rgba(0,0,0,0)",
                 paper_bgcolor="rgba(0,0,0,0)",
                 font=dict(color=text_color, family="Plus Jakarta Sans, sans-serif"),
-                height=380,
+                height=410,
                 legend=dict(
                     orientation="h",
                     yanchor="top",
-                    y=-0.06,
+                    y=-0.14,
                     xanchor="center",
                     x=0.5,
-                    font=dict(size=11.5, color=muted_color),
+                    font=dict(size=11, color=muted_color),
                 ),
             )
             st.plotly_chart(fig2, width="stretch", config={"displayModeBar": False})
