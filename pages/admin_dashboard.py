@@ -18,10 +18,9 @@ def render(db: DatabaseManager) -> None:
     )
 
     m = compute_dashboard_metrics(db)
-    dark_mode = bool(st.session_state.get("dark_mode", False))
-    text_color = "#F1F5F9" if dark_mode else "#0B1437"
-    muted_color = "#94A3B8" if dark_mode else "#64748B"
-    grid_color = "rgba(148, 163, 184, 0.16)" if dark_mode else "rgba(148, 163, 184, 0.25)"
+    text_color = "#0B1437"
+    muted_color = "#64748B"
+    grid_color = "rgba(148, 163, 184, 0.25)"
 
     # Row 1: Primary academic metrics
     c1, c2, c3, c4 = st.columns(4)
@@ -172,7 +171,7 @@ def render(db: DatabaseManager) -> None:
                         marker=dict(
                             colors=["#3B82F6", "#F59E0B", "#06B6D4", "#8B5CF6"],
                             line=dict(
-                                color="#0F1730" if dark_mode else "#F7FAFF",
+                                color="#F7FAFF",
                                 width=3,
                             ),
                         ),

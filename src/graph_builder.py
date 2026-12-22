@@ -307,25 +307,16 @@ def build_graph_figure(
     highlight_vertex: Optional[str] = None,
     title: str = "Visualisasi Graf Konflik Akademik",
     pos: Optional[Dict[str, tuple]] = None,
-    dark_mode: Optional[bool] = None,
     layout_mode: str = "circular",
 ) -> go.Figure:
     """Create a tidy, dimensional 3D-glow Plotly visualization of the conflict graph."""
-    if dark_mode is None:
-        try:
-            import streamlit as st
-
-            dark_mode = bool(st.session_state.get("dark_mode", False))
-        except Exception:
-            dark_mode = False
-
-    text_color = "#F1F5F9" if dark_mode else "#0B1437"
-    sub_text_color = "#CBD5E1" if dark_mode else "#475569"
-    edge_soft = "rgba(148, 163, 184, 0.30)" if dark_mode else "rgba(100, 116, 139, 0.28)"
-    edge_strong = "rgba(96, 165, 250, 0.65)" if dark_mode else "rgba(37, 99, 235, 0.52)"
-    shadow_color = "rgba(2, 6, 23, 0.55)" if dark_mode else "rgba(30, 58, 138, 0.16)"
-    highlight_ring = "#FFFFFF" if dark_mode else "#0F172A"
-    normal_ring = "rgba(255, 255, 255, 0.88)" if not dark_mode else "rgba(241, 245, 249, 0.78)"
+    text_color = "#0B1437"
+    sub_text_color = "#475569"
+    edge_soft = "rgba(100, 116, 139, 0.28)"
+    edge_strong = "rgba(37, 99, 235, 0.52)"
+    shadow_color = "rgba(30, 58, 138, 0.16)"
+    highlight_ring = "#0F172A"
+    normal_ring = "rgba(255, 255, 255, 0.88)"
 
     fig = go.Figure()
 

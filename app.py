@@ -58,15 +58,6 @@ def _quick_demo_login(db: DatabaseManager, role: str, username: str, password: s
 
 
 def _render_login_page(db: DatabaseManager) -> None:
-    # Top-right dark/light mode toggle button (inspired by reference UI)
-    _, col_toggle = st.columns([11, 1])
-    with col_toggle:
-        is_dark = st.session_state.get("dark_mode", False)
-        icon = "☀️" if is_dark else "🌙"
-        if st.button(icon, key="toggle_theme_login", help="Ubah Mode Terang / Gelap"):
-            st.session_state["dark_mode"] = not is_dark
-            st.rerun()
-
     _, col_center, _ = st.columns([1.15, 1.35, 1.15])
     with col_center:
         # 3D Squircle Logo + Headings
@@ -164,10 +155,7 @@ def _render_login_page(db: DatabaseManager) -> None:
 
 
 def main() -> None:
-    if "dark_mode" not in st.session_state:
-        st.session_state["dark_mode"] = False
-
-    inject_custom_css(dark_mode=st.session_state["dark_mode"])
+    inject_custom_css()
     db = _init_app_data()
 
     current_user = st.session_state.get("current_user")
@@ -224,15 +212,9 @@ def main() -> None:
             )
 
         st.divider()
-        is_dark = st.session_state.get("dark_mode", False)
-        if st.button("☀️ Mode Terang" if is_dark else "🌙 Mode Gelap", width="stretch", key="toggle_theme_sidebar"):
-            st.session_state["dark_mode"] = not is_dark
-            st.rerun()
-
         if st.button("Keluar (Logout)", width="stretch"):
             for k in list(st.session_state.keys()):
-                if k != "dark_mode":
-                    del st.session_state[k]
+                del st.session_state[k]
             st.rerun()
 
     # Route with strict RBAC check
