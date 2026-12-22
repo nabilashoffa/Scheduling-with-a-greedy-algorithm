@@ -141,9 +141,9 @@ def _render_login_page(db: DatabaseManager) -> None:
             st.markdown(
                 f"""
                 - **Admin Akademik:** `{DEMO_ADMIN_USERNAME}` / `{DEMO_ADMIN_PASSWORD}`
-                - **Mahasiswa Reguler:** `MHS001` (Andi Pratama — Sem. 2)
-                - **Mahasiswa Retake Lintas Sem.:** `MHS005` (Eko Nugroho — Sem. 4), `MHS007` (Gilang Ramadhan — Sem. 6)
-                - **Mahasiswa MK Terisolasi:** `MHS015` (Omar Syarif — Sem. 8)
+                - **Mahasiswa Reguler (SADA ITS):** `MHS001` (Andi Pratama — Sem. 1)
+                - **Mahasiswa Retake ≤ Sem. 4:** `MHS005` (Eko Nugroho — Sem. 4, mengulang Kalkulus 2), `MHS007` (Gilang Ramadhan — Sem. 5, mengulang Struktur Data)
+                - **Mahasiswa MK Terisolasi:** `MHS015` (Omar Syarif — Sem. 7, Komputasi Bayesian)
                 - **Kata sandi Mahasiswa:** NIM masing-masing atau `{DEMO_STUDENT_DEFAULT_PASSWORD}`.
                 """
             )

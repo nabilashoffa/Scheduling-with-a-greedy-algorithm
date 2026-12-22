@@ -17,6 +17,29 @@ VALID_ACTIVITY_TYPES = {"course", "exam"}
 VALID_ENROLLMENT_STATUSES = {"regular", "retake"}
 TIME_PATTERN = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
 
+# Kurikulum S1 Sains Data (SADA) ITS 2023-2028:
+# Mata kuliah wajib dasar berikut harus lulus maksimal pada Semester 4
+MANDATORY_BY_SEMESTER_4_COURSES = {
+    "SB234101": "Biologi",
+    "SM234101": "Kalkulus 1",
+    "SF234103": "Fisika Mekanika",
+    "SM234201": "Kalkulus 2",
+}
+
+
+def check_mandatory_sem4_rule(course_id: str, student_semester: int) -> Tuple[bool, str]:
+    """Verify the SADA ITS rule that Biologi, Kalkulus 1, Fisika Mekanika, and Kalkulus 2
+    must be passed by Semester 4 (cannot be taken in Semester 5-7)."""
+    cid = str(course_id).strip().upper()
+    if cid in MANDATORY_BY_SEMESTER_4_COURSES and int(student_semester) > 4:
+        cname = MANDATORY_BY_SEMESTER_4_COURSES[cid]
+        return (
+            False,
+            f"Aturan Kurikulum SADA ITS: Mata kuliah wajib **{cname} ({cid})** harus sudah lulus "
+            f"maksimal pada **Semester 4** (mahasiswa saat ini berada di Semester {int(student_semester)}).",
+        )
+    return True, ""
+
 
 @dataclass
 class ValidationResult:

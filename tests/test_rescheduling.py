@@ -20,6 +20,7 @@ from src.rescheduling import (
     run_rescheduling_from_db,
 )
 from src.schedule_generator import generate_schedule
+from src.validation import check_mandatory_sem4_rule
 
 
 @pytest.fixture()
@@ -53,25 +54,38 @@ def test_admin_authentication_and_access(temp_db):
 
 
 def test_valid_and_invalid_complaints(temp_db):
-    # Invalid complaint: MHS001 claims conflict on MK001, but schedule is conflict-free
+    # Invalid complaint: MHS001 claims conflict on SM234101, but schedule is conflict-free
     inv_comp = {
         "student_id": "MHS001",
-        "course_id": "MK001",
+        "course_id": "SM234101",
         "complaint_type": "Jadwal Bentrok",
     }
     vres_inv = verify_complaint(temp_db, inv_comp, activity_type="course")
     assert not vres_inv.is_valid_issue
     assert vres_inv.finding_code == "NO_CONFLICT_FOUND"
 
-    # Valid complaint: MHS007 reports missing enrollment MK008
+    # Valid complaint: MHS007 reports missing enrollment SD234502
     val_comp = {
         "student_id": "MHS007",
-        "course_id": "MK008",
+        "course_id": "SD234502",
         "complaint_type": "KRS Tidak Terdaftar",
     }
     vres_val = verify_complaint(temp_db, val_comp, activity_type="course")
     assert vres_val.is_valid_issue
     assert vres_val.finding_code == "MISSING_ENROLLMENT_CONFIRMED"
+
+
+def test_mandatory_sem4_rule_sada_its():
+    # Biologi, Kalkulus 1, Fisika Mekanika, Kalkulus 2 allowed up to Semester 4
+    for cid in ("SB234101", "SM234101", "SF234103", "SM234201"):
+        ok_sem4, _ = check_mandatory_sem4_rule(cid, 4)
+        assert ok_sem4
+        ok_sem5, msg = check_mandatory_sem4_rule(cid, 5)
+        assert not ok_sem5
+        assert "Semester 4" in msg
+    # Non-TPB course allowed in Semester 5+
+    ok_other, _ = check_mandatory_sem4_rule("SD234305", 5)
+    assert ok_other
 
 
 def test_smart_rescheduling_preserves_unaffected_courses():
@@ -105,11 +119,11 @@ def test_impossible_schedule_revision_detected():
 
 
 def test_schedule_publication_and_revision_history(temp_db):
-    # Add a new enrollment for MHS007 -> MK008 (which might conflict with MK005/MK006/MK003)
-    temp_db.upsert_enrollment("MHS007", "MK008", "course", "regular")
+    # Add a new enrollment for MHS007 -> SD234502
+    temp_db.upsert_enrollment("MHS007", "SD234502", "course", "regular")
 
     # Run smart rescheduling from DB
-    res = run_rescheduling_from_db(temp_db, activity_type="course", affected_courses=["MK008"])
+    res = run_rescheduling_from_db(temp_db, activity_type="course", affected_courses=["SD234502"])
     assert res.success
     assert res.is_valid
 
@@ -117,7 +131,7 @@ def test_schedule_publication_and_revision_history(temp_db):
     rev_id = approve_and_apply_revision(
         db=temp_db,
         result=res,
-        reason="Penambahan KRS terverifikasi MHS007 -> MK008",
+        reason="Penambahan KRS terverifikasi MHS007 -> SD234502",
         complaint_id="CMP002",
         publish_immediately=True,
     )

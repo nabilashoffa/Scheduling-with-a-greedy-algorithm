@@ -66,7 +66,7 @@ def render(db: DatabaseManager) -> None:
             with c1:
                 new_id = st.text_input("NIM / Student ID *", placeholder="MHS019")
                 new_name = st.text_input("Nama Lengkap *", placeholder="Bima Sakti")
-                new_prodi = st.text_input("Program Studi *", value="Informatika")
+                new_prodi = st.text_input("Program Studi *", value="Sains Data")
             with c2:
                 new_angkatan = st.number_input("Angkatan *", min_value=2023, max_value=2026, value=2025, step=1)
                 new_semester = st.number_input("Semester Aktif *", min_value=1, max_value=7, value=2, step=1)

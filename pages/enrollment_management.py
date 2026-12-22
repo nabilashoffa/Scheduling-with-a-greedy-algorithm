@@ -7,6 +7,7 @@ import streamlit as st
 from database.database import DatabaseManager
 from src.data_processing import annotate_enrollments
 from src.ui_theme import render_page_header
+from src.validation import check_mandatory_sem4_rule
 
 
 def render(db: DatabaseManager) -> None:
@@ -90,7 +91,8 @@ def render(db: DatabaseManager) -> None:
         else:
             st.info(
                 "Sistem mendukung pengambilan mata kuliah lintas semester maupun mengulang (retake). "
-                "Semua enrollment pada aktivitas yang sama akan otomatis diikutsertakan dalam deteksi konflik."
+                "**Aturan SADA ITS:** Mata kuliah wajib **Biologi (`SB234101`), Kalkulus 1 (`SM234101`), "
+                "Fisika Mekanika (`SF234103`), dan Kalkulus 2 (`SM234201`)** harus sudah lulus maksimal pada **Semester 4**."
             )
             with st.form("add_enrollment_form"):
                 c1, c2 = st.columns(2)
@@ -106,9 +108,15 @@ def render(db: DatabaseManager) -> None:
                 if st.form_submit_button("Simpan KRS / Enrollment", type="primary"):
                     sid = sel_s.split(" — ")[0]
                     cid = sel_c.split(" — ")[0]
-                    db.upsert_enrollment(sid, cid, sel_act, sel_status)
-                    st.success(f"KRS berhasil disimpan: {sid} → {cid} ({sel_act}, {sel_status}).")
-                    st.rerun()
+                    stu = db.get_student(sid)
+                    stu_sem = int(stu["semester"]) if stu else 1
+                    allowed, rule_msg = check_mandatory_sem4_rule(cid, stu_sem)
+                    if not allowed:
+                        st.error(rule_msg)
+                    else:
+                        db.upsert_enrollment(sid, cid, sel_act, sel_status)
+                        st.success(f"KRS berhasil disimpan: {sid} → {cid} ({sel_act}, {sel_status}).")
+                        st.rerun()
 
     with tab_del:
         if enrollments_df.empty:

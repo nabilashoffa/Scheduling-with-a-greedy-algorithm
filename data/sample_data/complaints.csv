@@ -1,4 +1,4 @@
 complaint_id,student_id,course_id,complaint_type,description,status,created_at
-CMP001,MHS005,MK002,Jadwal Bentrok,Saya mengambil ulang Matematika Diskrit (MK002) bersama mata kuliah semester 4. Mohon diverifikasi apakah tidak bentrok dengan Struktur Data (MK003).,Pending,2026-12-15 09:30:00
-CMP002,MHS007,MK008,KRS Tidak Terdaftar,Saya sebenarnya sudah mendaftar mata kuliah Pembelajaran Mesin (MK008) sebagai lintas semester namun belum muncul di jadwal kuliah saya.,Under Review,2026-12-16 14:15:00
-CMP003,MHS001,MK010,Informasi KRS Salah,Status mata kuliah Statistika Terapan sudah sesuai reguler namun saya ingin memastikan jadwal ujiannya ikut terjadwal.,Resolved,2026-12-14 11:00:00
+CMP001,MHS005,SM234201,Jadwal Bentrok,Saya mengambil ulang Kalkulus 2 (SM234201) di semester 4 agar lulus maksimal semester 4. Mohon diverifikasi apakah tidak bentrok dengan Data Mining (SD234405).,Pending,2026-12-15 09:30:00
+CMP002,MHS007,SD234502,KRS Tidak Terdaftar,Saya sudah mendaftar mata kuliah Unsupervised Machine Learning (SD234502) semester 5 namun belum muncul di jadwal kuliah saya.,Under Review,2026-12-16 14:15:00
+CMP003,MHS001,SD234102,Informasi KRS Salah,Status mata kuliah Statistika Dasar sudah reguler namun saya ingin memastikan jadwal ujiannya ikut terjadwal.,Resolved,2026-12-14 11:00:00

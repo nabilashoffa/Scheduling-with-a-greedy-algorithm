@@ -1,13 +1,36 @@
 course_id,course_name,semester_offered,sks,program_studi
-MK001,Algoritma dan Pemrograman,1,3,Informatika
-MK002,Matematika Diskrit,2,3,Informatika
-MK003,Struktur Data,3,3,Informatika
-MK004,Basis Data,4,3,Sistem Informasi
-MK005,Analisis dan Desain Algoritma,5,3,Informatika
-MK006,Rekayasa Perangkat Lunak,6,3,Informatika
-MK007,Sistem Manajemen Basis Data,6,3,Sistem Informasi
-MK008,Pembelajaran Mesin,5,3,Sains Data
-MK009,Kecerdasan Buatan,4,3,Informatika
-MK010,Statistika Terapan,2,3,Sains Data
-MK011,Etika Profesi dan Kewirausahaan,7,2,Informatika
-MK012,Kapita Selekta Teknologi,7,2,Sains Data
+SM234101,Kalkulus 1,1,3,Sains Data
+SF234103,Fisika Mekanika,1,3,Sains Data
+SB234101,Biologi,1,2,Sains Data
+SD234101,Aljabar Linier,1,3,Sains Data
+SD234102,Statistika Dasar,1,3,Sains Data
+SD234103,Dasar Pemrograman,1,3,Sains Data
+SD234104,Pengantar Sains Data,1,2,Sains Data
+SM234201,Kalkulus 2,2,3,Sains Data
+SD234201,Teori Statistika I,2,3,Sains Data
+SD234202,Metode Numerik,2,3,Sains Data
+SD234203,Manajemen Basis Data,2,2,Sains Data
+SD234204,Pemrograman Sumber Terbuka,2,3,Sains Data
+SD234205,Visualisasi Data Eksploratif,2,3,Sains Data
+SD234301,Matematika Diskrit,3,3,Sains Data
+SD234302,Teori Statistika II,3,3,Sains Data
+SD234303,Gudang Data,3,4,Sains Data
+SD234304,Teknik Sampling dan Data Wrangling,3,4,Sains Data
+SD234305,Struktur Data dan Optimasi Algoritma,3,3,Sains Data
+SD234306,Pemodelan Statistika,3,4,Sains Data
+SD234401,Data Privacy and Security,4,2,Sains Data
+SD234402,Komputasi Sains Data,4,3,Sains Data
+SD234403,Pemodelan Stokastik,4,3,Sains Data
+SD234404,Analisis Data Multivariat,4,3,Sains Data
+SD234405,Data Mining,4,3,Sains Data
+SD234406,Desain dan Analisis Simulasi,4,3,Sains Data
+SD234407,Metode Optimasi,4,3,Sains Data
+SD234501,Pengolahan Citra dan Suara,5,4,Sains Data
+SD234502,Unsupervised Machine Learning,5,3,Sains Data
+SD234503,Metode Optimasi Metaheuristik,5,3,Sains Data
+SD234601,Proyek Sains Data,6,4,Sains Data
+SD234602,Analitika Bisnis,6,3,Sains Data
+SD234611,Visualisasi Data Spasio-Temporal,6,3,Sains Data
+SD234701,Metodologi Penelitian Ilmiah,7,2,Sains Data
+SD234711,Teknologi Cloud Computing,7,3,Sains Data
+SD234712,Komputasi Bayesian,7,3,Sains Data

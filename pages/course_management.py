@@ -6,12 +6,13 @@ import streamlit as st
 
 from database.database import DatabaseManager
 from src.ui_theme import render_page_header
+from src.validation import MANDATORY_BY_SEMESTER_4_COURSES
 
 
 def render(db: DatabaseManager) -> None:
     render_page_header(
-        "Manajemen Mata Kuliah",
-        "Kelola daftar mata kuliah, SKS, prasyarat, dan semester penawaran. Mahasiswa tetap dapat mengambil mata kuliah lintas semester sesuai KRS aktual.",
+        "Manajemen Mata Kuliah — S1 Sains Data (SADA) ITS",
+        "Kurikulum 2023–2028 S1 Sains Data ITS. Mata kuliah wajib dasar (Biologi, Kalkulus 1, Fisika Mekanika, Kalkulus 2) wajib lulus maksimal Semester 4.",
     )
 
     courses_df = db.get_courses()
@@ -45,8 +46,13 @@ def render(db: DatabaseManager) -> None:
                 filtered = filtered[filtered["program_studi"] == sel_prodi]
 
         st.caption(f"Menampilkan {len(filtered)} dari {len(courses_df)} mata kuliah.")
+        disp_courses = filtered.copy()
+        if not disp_courses.empty:
+            disp_courses["aturan_kelulusan"] = disp_courses["course_id"].apply(
+                lambda cid: "Wajib Lulus ≤ Sem. 4" if str(cid).strip().upper() in MANDATORY_BY_SEMESTER_4_COURSES else "Kurikulum SADA"
+            )
         st.dataframe(
-            filtered.rename(
+            disp_courses.rename(
                 columns={
                     "course_id": "Kode MK",
                     "course_name": "Nama Mata Kuliah",
@@ -54,6 +60,7 @@ def render(db: DatabaseManager) -> None:
                     "sks": "SKS",
                     "program_studi": "Program Studi",
                     "prerequisites": "Prasyarat",
+                    "aturan_kelulusan": "Aturan Kelulusan",
                 }
             ),
             width='stretch',
@@ -66,7 +73,7 @@ def render(db: DatabaseManager) -> None:
             with c1:
                 cid = st.text_input("Kode Mata Kuliah *", placeholder="MK013")
                 cname = st.text_input("Nama Mata Kuliah *", placeholder="Jaringan Komputer")
-                prodi = st.text_input("Program Studi *", value="Informatika")
+                prodi = st.text_input("Program Studi *", value="Sains Data")
             with c2:
                 sem = st.number_input("Semester Penawaran *", min_value=1, max_value=7, value=4, step=1)
                 sks = st.number_input("Jumlah SKS *", min_value=1, max_value=6, value=3, step=1)
